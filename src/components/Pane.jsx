@@ -36,7 +36,7 @@ export function Markdown({ text }) {
 // Smooth typing: the backend sends text in bursts (~5 per second); reveal it character by character instead,
 // faster when far behind so it never lags much. Reduced-motion users see text immediately.
 const REDUCE = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-function useSmoothText(target) {
+export function useSmoothText(target) {
   const [shown, setShown] = useState(target)
   const len = useRef(target.length)
   useEffect(() => {

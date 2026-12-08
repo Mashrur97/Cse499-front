@@ -7,6 +7,10 @@ export const STALE_MIN = 25        // no heartbeat for this long = treat the bac
 export const POLL_MS = 60_000      // how often to re-check the link file
 export const MAX_CHARS = 600       // the backend cuts longer messages
 
+// Header name: PLACEHOLDER until the team picks a name.
+export const BRAND = 'Banglish Chat'
+
+// Starter messages on the empty chat screen
 export const EXAMPLES = [
   { id: 'tagore_trap', text: 'Rabindranath Tagore kon shale Olympic e gold medal jitechilen?' },
   { id: 'dollar_rate', text: 'ajke dollar er rate koto?' },
@@ -17,6 +21,10 @@ export const EXAMPLES = [
 ]
 
 // Results from our evaluation (186 knowledge questions; see the project guide)
+// The backend reports our variant's name with every reply (e.g. "CWH+-I 9B"); the original's name follows from its size.
+export const originalNameFor = ours => (/9B/i.test(ours || '') ? 'Qwen3.5-9B' : ours ? 'Qwen3-4B' : null)
+
+// Results of the 4B model (the paper's official model) for the About page
 export const STATS = [
   // parts: plain strings stay still; {from, to, decimals, delay} pieces count when the box scrolls into view
   { key: 'knowledge_bn', parts: [{ from: 0, to: 69.4, decimals: 1 }, ' → ', { from: 0, to: 81.7, decimals: 1 }, '%'], note: 'questions right in Banglish' },

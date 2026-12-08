@@ -1,6 +1,7 @@
-# Banglish 4B · live demo site
+# Banglish Chat · live demo site
 
-Qwen3-4B as released vs. our Banglish fine-tune (CWH+-D), answering the same message side by side.
+The original model vs. our Banglish fine-tune, answering the same message side by side in a chat layout
+(two columns on desktop, two tabs on phones). Model names come from the backend (e.g. `CWH+-I 9B`).
 NSU CSE 499 · Mashrur and team.
 
 - React + Vite + Tailwind, deployed on Netlify (`netlify.toml`: build `npm run build`, publish `dist`).
@@ -9,4 +10,4 @@ NSU CSE 499 · Mashrur and team.
   minute and talks to the backend's `/stream` endpoint with `@gradio/client`. When the notebook is off, the site shows
   an offline state.
 
-Local dev: `npm install && npm run dev`. To point at another link file: `VITE_LINK_URL=... npm run dev`.
+Local dev: `npm install && npm run dev`. Add `?mock` to the URL to try the UI with a fake backend (canned replies). To point at another link file: `VITE_LINK_URL=... npm run dev`.

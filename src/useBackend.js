@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Client } from '@gradio/client'
-import { LINK_URL, POLL_MS, STALE_MIN, MAX_CHARS } from './config.js'
+import { LINK_URL, POLL_MS, STALE_MIN, MAX_CHARS, originalNameFor } from './config.js'
+import { mockAsk } from './mock.js'
+
+// ?mock in the URL: a fake backend that streams canned replies (to try the UI without the Kaggle session)
+const MOCK = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('mock')
 
 const EMPTY = { text: '', tokens: 0, done: false, hit_limit: false, certainty: null, tok_per_s: null }
 
 // Finds the live Kaggle backend (v5) through link.json. Chat mode holds a conversation via /chat_stream; one-shot uses /stream.
 // Each model only sees its OWN earlier replies (plus the shared user messages).
 export function useBackend() {
-  const [link, setLink] = useState({ state: 'checking', url: null, updated: null })
+  const [link, setLink] = useState(MOCK ? { state: 'online', url: 'mock', updated: new Date().toISOString() } : { state: 'checking', url: null, updated: null })
+  const [names, setNames] = useState({ original: null, ours: null })   // filled in from the backend's replies
   const [turns, setTurns] = useState([])            // [{ user, original, ours }]
   const [mode, setModeState] = useState('chat')     // chat: each model sees its own history | single: every message starts fresh
   const convId = useRef(newId())
@@ -18,6 +23,7 @@ export function useBackend() {
   const current = useRef(null)                      // { job, finish } of the running request, for Stop
 
   const check = useCallback(async () => {
+    if (MOCK) return
     try {
       const r = await fetch(`${LINK_URL}?t=${Date.now()}`, { cache: 'no-store' })
       if (!r.ok) throw new Error(String(r.status))
@@ -56,6 +62,17 @@ export function useBackend() {
     const turnIndex = prior.length
     setError(null); setQueuePos(null); setPhase('connecting')
     setTurns(ts => [...(mode === 'chat' ? ts : []), { user: msg, original: EMPTY, ours: EMPTY }])
+    if (MOCK) {
+      const stopped = await new Promise(resolve => {
+        const job = mockAsk(msg, d => {
+          if (current.current?.job !== job) return
+          setPhase('streaming'); setLast({ original: d.original, ours: d.ours })
+          if (d.ours_variant) setNames({ ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
+        }, () => resolve(false))
+        current.current = { job, finish: () => resolve(true) }
+      })
+      current.current = null; setPhase(stopped ? 'stopped' : 'done'); return
+    }
     try {
       const c = await getClient(link.url)
       // Backend v5: chat mode -> /chat_stream with history; one-shot -> /stream (logged as a single message).
@@ -76,6 +93,7 @@ export function useBackend() {
               const d = ev.data?.[0]
               if (d?.error) { reject(new Error(d.error)); continue }
               if (d?.original) { setPhase('streaming'); setLast({ original: d.original, ours: d.ours }) }
+              if (d?.ours_variant) setNames(n => n.ours === d.ours_variant ? n : { ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
             } else if (ev.type === 'status') {
               if (ev.stage === 'pending' && typeof ev.position === 'number' && ev.position > 0) { setPhase('queued'); setQueuePos(ev.position) }
               else if (ev.stage === 'generating') setPhase('streaming')
@@ -108,7 +126,7 @@ export function useBackend() {
   }, [])
 
   const busy = phase === 'connecting' || phase === 'queued' || phase === 'streaming'
-  return { link, turns, phase, queuePos, error, busy, ask, stop, clearChat, mode, setMode }
+  return { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, mode, setMode }
 }
 
 function newId() {
