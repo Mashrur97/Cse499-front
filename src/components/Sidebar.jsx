@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Logo from './Logo.jsx'
 import { BRAND } from '../config.js'
 
@@ -27,6 +27,14 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState(null)          // { key, draft } while renaming a chat
   const saveEdit = () => { if (editing) { rename(editing.key, editing.draft); setEditing(null) } }
+  const [menuFor, setMenuFor] = useState(null)          // key of the chat whose ⋯ menu is open
+  const menuRef = useRef(null)
+  useEffect(() => {                                     // close the ⋯ menu on an outside tap / Escape
+    if (!menuFor) return
+    const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !menuRef.current?.contains(e.target)) setMenuFor(null) }
+    document.addEventListener('pointerdown', off); document.addEventListener('keydown', off)
+    return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', off) }
+  }, [menuFor])
 
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase()
@@ -94,20 +102,31 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
                   </button>
                 )}
                 {editing?.key !== c.key && (
-                  <button type="button" onClick={() => setEditing({ key: c.key, draft: c.title })}
-                    aria-label="Rename chat" title={dev ? 'Rename for everyone' : 'Rename (only you see this)'}
-                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint opacity-100 transition hover:bg-line hover:text-text md:opacity-0 md:group-hover:opacity-100">
-                    {pending === c.key ? '…' : <Icon size={14} d={<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>} />}
-                  </button>
-                )}
-                {dev && c.ids && editing?.key !== c.key && (
-                  <button type="button" disabled={pending === c.key} onClick={() => toggle(c.ids, !c.hidden, c.key)}
-                    aria-label={c.hidden ? 'Unhide chat' : 'Hide chat'} title={c.hidden ? 'Unhide' : 'Hide from everyone'}
-                    className="mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint opacity-100 transition hover:bg-line hover:text-text disabled:cursor-wait md:opacity-0 md:group-hover:opacity-100">
-                    {c.hidden
-                      ? <Icon size={15} d={<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>} />
-                      : <Icon size={15} d={<><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6" /><path d="m2 2 20 20" /></>} />}
-                  </button>
+                  <div ref={menuFor === c.key ? menuRef : null} className="relative shrink-0">
+                    <button type="button" onClick={() => setMenuFor(k => (k === c.key ? null : c.key))} aria-label="Chat options" aria-expanded={menuFor === c.key}
+                      className={`mr-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint transition hover:bg-line hover:text-text
+                        ${menuFor === c.key ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100'}`}>
+                      {pending === c.key ? '…' : <Icon size={16} d={<><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>} />}
+                    </button>
+                    {menuFor === c.key && (
+                      <div className="absolute top-9 right-1 z-30 w-[200px] rounded-xl border border-line-2 bg-panel p-1.5 shadow-[0_12px_40px_rgba(0,0,0,.5)]">
+                        <button type="button" onClick={() => { setMenuFor(null); setEditing({ key: c.key, draft: c.title }) }}
+                          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-[14px] text-text hover:bg-raise">
+                          <Icon size={15} d={<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>} />
+                          <span className="flex flex-col leading-tight">Rename<span className="text-[11px] text-faint">{dev ? 'for everyone' : 'only you see this'}</span></span>
+                        </button>
+                        {dev && c.ids && (
+                          <button type="button" onClick={() => { setMenuFor(null); toggle(c.ids, !c.hidden, c.key) }}
+                            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2 text-left text-[14px] text-amber hover:bg-raise">
+                            {c.hidden
+                              ? <Icon size={15} d={<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>} />
+                              : <Icon size={15} d={<><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6" /><path d="m2 2 20 20" /></>} />}
+                            {c.hidden ? 'Unhide' : 'Hide from everyone'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
