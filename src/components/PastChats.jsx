@@ -9,7 +9,7 @@ const SESSIONS_PER_PAGE = 6          // one log file per Kaggle session; newest 
 const SHOW_PER_PAGE = 30
 
 // Lists the session files in the public logs dataset, newest first.
-async function listSessions() {
+export async function listSessions() {
   const r = await fetch(`${LOGS_API}/api/datasets/${LOGS_REPO}/tree/main/chats`, { cache: 'no-store' })
   if (r.status === 401 || r.status === 403 || r.status === 404) throw Object.assign(new Error('private'), { code: 'private' })
   if (!r.ok) throw new Error(`HF answered ${r.status}`)
@@ -17,7 +17,7 @@ async function listSessions() {
   return files.filter(f => f.type === 'file' && f.path.endsWith('.jsonl')).map(f => f.path).sort().reverse()
 }
 
-async function loadSession(path) {
+export async function loadSession(path) {
   const r = await fetch(`${LOGS_API}/datasets/${LOGS_REPO}/resolve/main/${path}?t=${Date.now()}`, { cache: 'no-store' })
   if (!r.ok) return []
   const out = []
@@ -29,7 +29,7 @@ async function loadSession(path) {
 }
 
 // Chats the admin hid: ids in hidden.json (missing file = nothing hidden).
-async function loadHidden() {
+export async function loadHidden() {
   try {
     const r = await fetch(`${LOGS_API}/datasets/${LOGS_REPO}/resolve/main/hidden.json?t=${Date.now()}`, { cache: 'no-store' })
     if (!r.ok) return new Set()
@@ -38,7 +38,7 @@ async function loadHidden() {
   } catch { return new Set() }
 }
 
-async function adminCall(body) {
+export async function adminCall(body) {
   const r = await fetch('/.netlify/functions/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   let d = {}
   try { d = await r.json() } catch { /* not JSON */ }

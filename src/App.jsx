@@ -5,6 +5,11 @@ import ChatColumn from './components/ChatColumn.jsx'
 import Composer from './components/Composer.jsx'
 import PastChats from './components/PastChats.jsx'
 import About from './components/About.jsx'
+import Sidebar, { SidebarIcon } from './components/Sidebar.jsx'
+import { usePublicChats, toTurns } from './usePublicChats.js'
+
+function load(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch { return d } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ } }
 
 function useHashPage() {
   const get = () => ({ '#history': 'history', '#admin': 'admin', '#about': 'about' })[window.location.hash] || 'chat'
@@ -33,18 +38,41 @@ const NavLink = ({ href, active, children }) => (
 export default function App() {
   const page = useHashPage()
   const taps = useRef([])
-  const secretTap = () => {                              // 5 taps on the brand within 4 s opens #admin
+  const [dev, setDev] = useState(() => load('dev', false))   // dev mode: hide / unhide chats from the sidebar
+  const secretTap = () => {                              // 5 taps on the brand within 4 s switches dev mode on / off
     const now = Date.now()
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
-    if (taps.current.length >= 5) { taps.current = []; window.location.hash = '#admin' }
+    if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
   }
-  const { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, mode, setMode } = useBackend()
+  const { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
+  const chats = usePublicChats(dev)
+  const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
+  const [drawer, setDrawer] = useState(false)                              // phones
+  const [opened, setOpened] = useState(null)             // key of a one-shot chat opened from the list
+  const toggleSide = () => setSideOpen(o => { save('sidebar', !o); return !o })
+  const goChat = () => { if (window.location.hash) window.location.hash = '' }
+  const newChat = () => { clearChat(); setOpened(null); setDrawer(false); goChat() }
+  const openConv = c => {
+    if (busy) return
+    loadConversation(toTurns(c), c.key.startsWith('c:') ? c.key.slice(2) : null, c.variant)
+    setOpened(c.key.startsWith('c:') ? null : c.key); setDrawer(false); goChat()
+  }
+  useEffect(() => {                                      // the backend uploads the log a few seconds after a reply
+    if (phase !== 'done' && phase !== 'stopped') return
+    const t = setTimeout(chats.refresh, 30_000); return () => clearTimeout(t)
+  }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps
   const [baseSys, setBaseSys] = useState(false)
   const [tab, setTab] = useState('ours')                 // phones: which model is shown
   const offline = link.state !== 'online'
   const streaming = phase === 'streaming', stopped = phase === 'stopped'
   const send = text => { if (!busy && !offline) ask(text, baseSys) }
   const empty = !turns.length
+  const activeKey = opened || `c:${convId}`
+  const current = turns.length ? { key: `c:${convId}`, title: turns[0].user, latest: new Date().toISOString(), turns: [] } : null
+  const sidebar = (
+    <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} onOpen={openConv} onNew={newChat}
+      onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={secretTap} dev={dev} busy={busy} />
+  )
 
   const last = turns[turns.length - 1]
   const writingSide = s => streaming && last && !last[s].done
@@ -57,17 +85,31 @@ export default function App() {
     phase === 'queued' ? `Someone else is chatting. You're number ${queuePos} in the queue.` : null
 
   return (
-    <div className="flex h-dvh flex-col bg-ink">
+    <div className="flex h-dvh bg-ink">
+      {sideOpen && <aside className="hidden shrink-0 border-r border-line md:block">{sidebar}</aside>}
+      {drawer && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setDrawer(false)} aria-hidden="true" />
+          <aside className="drawer-in absolute inset-y-0 left-0 shadow-[0_0_40px_rgba(0,0,0,.6)]">{sidebar}</aside>
+        </div>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <a href="#" onClick={secretTap} className="flex items-center gap-2 text-[16px] font-semibold text-text no-underline">
+        <div className="flex min-w-0 items-center gap-1">
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Open sidebar"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text md:hidden"><SidebarIcon /></button>
+          {!sideOpen && (
+            <button type="button" onClick={toggleSide} aria-label="Open sidebar" title="Open sidebar"
+              className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text md:flex"><SidebarIcon /></button>
+          )}
+          <a href="#" onClick={secretTap} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime font-display text-[15px] font-bold text-ink" aria-hidden="true">B</span>
             <span className="truncate max-[380px]:hidden">{BRAND}</span>
           </a>
         </div>
         <nav className="flex items-center gap-1 sm:gap-2">
           {page === 'chat' && !empty && (
-            <button type="button" onClick={clearChat} disabled={busy}
+            <button type="button" onClick={newChat} disabled={busy}
               aria-label="New chat" title="New chat"
               className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-2 bg-transparent px-2 py-1.5 text-[13px] whitespace-nowrap text-text sm:px-3 transition hover:bg-raise disabled:cursor-not-allowed disabled:opacity-40">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -75,7 +117,6 @@ export default function App() {
             </button>
           )}
           {page !== 'chat' && <NavLink href="#">Chat</NavLink>}
-          <NavLink href="#history" active={page === 'history'}>Past chats</NavLink>
           <NavLink href="#about" active={page === 'about'}>About</NavLink>
           <span className="ml-1 hidden sm:inline-flex"><Status link={link} /></span>
         </nav>
@@ -143,12 +184,13 @@ export default function App() {
                 mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} />
               <p className="m-0 hidden text-center text-[12px] leading-relaxed text-faint sm:block">
                 Both models answer greedily, so the same message gives the same reply. Chats are saved anonymously for our research
-                and shown in <a href="#history" className="text-muted underline decoration-line-2 underline-offset-2">past chats</a>.
+                and listed publicly in the sidebar.
               </p>
             </div>
           </div>
         </main>
       )}
+      </div>
     </div>
   )
 }

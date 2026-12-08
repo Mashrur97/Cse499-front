@@ -76,3 +76,8 @@ body { margin: 0; background: var(--color-ink); color: var(--color-text); font-f
 /* formulas */
 .md .katex-display { margin: .6em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .md .katex { font-size: 1.05em; }
+
+/* phone sidebar drawer */
+.drawer-in { animation: drawer .18s ease-out; }
+@keyframes drawer { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }

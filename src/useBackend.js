@@ -114,6 +114,12 @@ export function useBackend() {
   }, [link, getClient, check, turns, mode])
 
   const clearChat = useCallback(() => { if (current.current) return; setTurns([]); setError(null); setPhase('idle'); convId.current = newId() }, [])
+  // Open a saved conversation (from the chat list) and keep chatting in it: later turns are logged under the same id.
+  const loadConversation = useCallback((ts, id, variant) => {
+    if (current.current) return
+    setModeState('chat'); setTurns(ts); setError(null); setPhase('idle'); convId.current = id || newId()
+    if (variant) setNames({ ours: variant, original: originalNameFor(variant) })
+  }, [])
   const setMode = useCallback(m => { if (current.current) return; setModeState(m); clearChat() }, [clearChat])
 
   // Stop: cancel on the server too (frees the GPUs for the next visitor), keep what was written so far.
@@ -126,7 +132,7 @@ export function useBackend() {
   }, [])
 
   const busy = phase === 'connecting' || phase === 'queued' || phase === 'streaming'
-  return { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, mode, setMode }
+  return { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
 }
 
 function newId() {
