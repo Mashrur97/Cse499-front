@@ -13,7 +13,12 @@ const EMPTY = { text: '', tokens: 0, done: false, hit_limit: false, certainty: n
 export function useBackend() {
   const [link, setLink] = useState(MOCK ? { state: 'online', url: 'mock', updated: new Date().toISOString() } : { state: 'checking', url: null, updated: null })
   const saved = useRef(loadSaved())                 // the chat you were in before a reload (this browser only)
-  const [names, setNames] = useState(saved.current?.names || { original: null, ours: null })   // filled in from the backend's replies
+  const [names, setNamesState] = useState(() => saved.current?.names || lastNames())   // from the backend (link.json or replies)
+  const setNames = upd => setNamesState(n => {                                         // remember the last model seen
+    const v = typeof upd === 'function' ? upd(n) : upd
+    try { if (v?.ours) localStorage.setItem('last_names', JSON.stringify(v)) } catch { /* storage off */ }
+    return v
+  })
   const [turns, setTurns] = useState(saved.current?.turns || [])            // [{ user, original, ours }]
   const [mode, setModeState] = useState(saved.current?.mode || 'chat')     // chat: each model sees its own history | single: every message starts fresh
   const convId = useRef(saved.current?.id || newId())
@@ -31,7 +36,10 @@ export function useBackend() {
       if (!r.ok) throw new Error(String(r.status))
       const info = await r.json()
       const fresh = info.updated && (Date.now() - new Date(info.updated)) / 60000 < STALE_MIN
-      if (info.status === 'online' && info.url && fresh) setLink({ state: 'online', url: info.url, updated: info.updated })
+      if (info.status === 'online' && info.url && fresh) {
+        setLink({ state: 'online', url: info.url, updated: info.updated })
+        if (info.ours_variant) setNames(n => (n.ours === info.ours_variant ? n : { ours: info.ours_variant, original: originalNameFor(info.ours_variant) }))
+      }
       else setLink({ state: 'offline', url: null, updated: info.updated || null })
     } catch {
       setLink(l => (l.state === 'online' ? l : { state: 'offline', url: null, updated: null }))
@@ -142,6 +150,11 @@ export function useBackend() {
     } catch { /* private mode / storage off: reload just starts fresh */ }
   }, [turns, busy, mode, names])
   return { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+}
+
+function lastNames() {
+  try { return JSON.parse(localStorage.getItem('last_names') || 'null') || { original: null, ours: null } }
+  catch { return { original: null, ours: null } }
 }
 
 const SAVE_KEY = 'current_chat'
