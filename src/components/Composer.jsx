@@ -3,21 +3,25 @@ import { MAX_CHARS } from '../config.js'
 
 // The message box at the bottom: grows with the text, Enter sends, Shift+Enter is a new line.
 // The ⋯ menu holds the two settings (conversation mode, giving the original our instruction).
-export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys }) {
+export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys, examples = [] }) {
   const [msg, setMsg] = useState('')
   const [menu, setMenu] = useState(false)
-  const ta = useRef(null), menuRef = useRef(null)
+  const [ideas, setIdeas] = useState(false)              // the example-messages popover
+  const ta = useRef(null), menuRef = useRef(null), ideasRef = useRef(null)
 
   useEffect(() => {                                   // auto-grow up to ~8 lines
     const el = ta.current; if (!el) return
     el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 200) + 'px'
   }, [msg])
-  useEffect(() => {                                   // close the menu on an outside click / Escape
-    if (!menu) return
-    const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !menuRef.current?.contains(e.target)) setMenu(false) }
+  useEffect(() => {                                   // close the popovers on an outside click / Escape
+    if (!menu && !ideas) return
+    const off = e => {
+      if (e.type === 'keydown' ? e.key === 'Escape' : !menuRef.current?.contains(e.target)) setMenu(false)
+      if (e.type === 'keydown' ? e.key === 'Escape' : !ideasRef.current?.contains(e.target)) setIdeas(false)
+    }
     document.addEventListener('mousedown', off); document.addEventListener('keydown', off)
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off) }
-  }, [menu])
+  }, [menu, ideas])
 
   const send = () => { const t = msg.trim(); if (!t || busy || disabled) return; setMsg(''); onSend(t) }
   const onKey = e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }
@@ -55,6 +59,26 @@ export default function Composer({ onSend, onStop, busy, disabled, placeholder, 
             </div>
           )}
         </div>
+        {examples.length > 0 && (
+          <div ref={ideasRef} className="mr-auto ml-1">
+            <button type="button" aria-label="Example messages" aria-expanded={ideas} title="Example messages" onClick={() => setIdeas(o => !o)}
+              className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 text-[13px] transition hover:bg-line hover:text-text ${ideas ? 'bg-line text-text' : 'bg-transparent text-muted'}`}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" /></svg>
+              <span>Examples</span>
+            </button>
+            {ideas && (
+              <div className="absolute bottom-[calc(100%+8px)] left-0 z-20 w-full max-w-[380px] rounded-2xl border border-line-2 bg-panel p-2 shadow-[0_12px_40px_rgba(0,0,0,.5)]">
+                <div className="px-3 pt-2 pb-1 text-[12px] font-medium text-faint">Try one</div>
+                {examples.map(ex => (
+                  <button key={ex.id} type="button" disabled={busy || disabled} onClick={() => { setIdeas(false); onSend(ex.text) }}
+                    className="block w-full cursor-pointer rounded-xl border-0 bg-transparent px-3 py-2 text-left text-[14px] leading-snug text-soft transition hover:bg-raise hover:text-text disabled:cursor-not-allowed disabled:opacity-50">
+                    {ex.text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {busy ? (
           <button type="button" aria-label="Stop" onClick={onStop}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 bg-text text-ink transition hover:bg-soft">

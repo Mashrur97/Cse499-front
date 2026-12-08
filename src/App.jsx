@@ -137,19 +137,10 @@ export default function App() {
                   Ask anything in Banglish. The original model and our fine-tuned one answer side by side.
                 </p>
               </div>
-              {offline && link.state !== 'checking' ? (
+              {offline && link.state !== 'checking' && (
                 <div className="max-w-[560px] rounded-2xl border border-line-2 bg-raise px-5 py-4 text-center text-[14.5px] leading-relaxed text-muted" role="status">
                   The models are offline right now. They run on a free GPU session we start for demos
                   {link.updated ? <> (last online {ago(link.updated)})</> : null}. This page switches on by itself when it's running.
-                </div>
-              ) : (
-                <div className="grid w-full max-w-[760px] grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {EXAMPLES.map(ex => (
-                    <button key={ex.id} type="button" onClick={() => send(ex.text)} disabled={busy || offline}
-                      className="cursor-pointer rounded-2xl border border-line bg-transparent px-4 py-3 text-left text-[14.5px] leading-snug text-soft transition hover:border-line-2 hover:bg-raise disabled:cursor-not-allowed disabled:opacity-40">
-                      {ex.text}
-                    </button>
-                  ))}
                 </div>
               )}
               </div>
@@ -181,7 +172,7 @@ export default function App() {
               )}
               <Composer onSend={send} onStop={stop} busy={busy} disabled={offline}
                 placeholder={offline ? 'The models are offline' : empty ? 'Message both models in Banglish…' : 'Reply…'}
-                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} />
+                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} examples={EXAMPLES} />
               <p className="m-0 text-center text-[12px] leading-relaxed text-faint">
                 Ours isn't perfect, but it understands Banglish. Chats are saved anonymously and shown publicly.
               </p>
