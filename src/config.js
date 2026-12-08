@@ -12,14 +12,16 @@ export const BRAND = 'Banglish Chat'
 
 // Greeting on the empty chat screen: picked at random for the time of day, new one on every new chat
 export const GREETINGS = {
-  morning: ['Ki obostha? Ajke ki plan?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],
-  afternoon: ['Dupurer khabar holo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],
-  evening: ['Din kemon gelo? Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],
-  night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.'],
+  morning: ['Ki obostha? Ajke ki plan?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],   // 5 am - 12 pm
+  afternoon: ['Dupurer khabar holo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],                  // 12 - 5 pm
+  evening: ['Din kemon gelo? Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],                  // 5 - 9 pm
+  late: ['Din kemon gelo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],                               // 9 - 11 pm
+  night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.'],                                              // 11 pm - 5 am
 }
 export function pickGreeting(d = new Date()) {
   const h = d.getHours()
-  const list = GREETINGS[h >= 5 && h < 12 ? 'morning' : h < 17 && h >= 12 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night']
+  const slot = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : h >= 21 && h < 23 ? 'late' : 'night'
+  const list = GREETINGS[slot]
   return list[Math.floor(Math.random() * list.length)]
 }
 
