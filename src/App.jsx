@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBackend, ago } from './useBackend.js'
-import { BRAND, EXAMPLES } from './config.js'
+import { BRAND, EXAMPLES, pickGreeting } from './config.js'
 import ChatColumn from './components/ChatColumn.jsx'
 import Composer from './components/Composer.jsx'
 import PastChats from './components/PastChats.jsx'
@@ -67,6 +67,7 @@ export default function App() {
   const streaming = phase === 'streaming', stopped = phase === 'stopped'
   const send = text => { if (!busy && !offline) ask(text, baseSys) }
   const empty = !turns.length
+  const greeting = useMemo(() => pickGreeting(), [convId]) // eslint-disable-line react-hooks/exhaustive-deps
   const activeKey = opened || `c:${convId}`
   const current = turns.length ? { key: `c:${convId}`, title: turns[0].user, latest: new Date().toISOString(), turns: [] } : null
   const sidebar = (
@@ -132,7 +133,7 @@ export default function App() {
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-8">
               <div className="m-auto flex w-full flex-col items-center gap-7">
               <div className="flex flex-col items-center gap-3 text-center">
-                <h1 className="m-0 font-display text-[30px] font-bold sm:text-[38px]">Ki jante chao?</h1>
+                <h1 className="m-0 font-display text-[30px] font-bold sm:text-[38px]">{greeting}</h1>
                 <p className="m-0 max-w-[520px] text-[15px] leading-[1.6] text-muted">
                   Ask anything in Banglish. The original model and our fine-tuned one answer side by side.
                 </p>

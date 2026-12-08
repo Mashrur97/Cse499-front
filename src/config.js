@@ -10,7 +10,20 @@ export const MAX_CHARS = 600       // the backend cuts longer messages
 // Header name: PLACEHOLDER until the team picks a name.
 export const BRAND = 'Banglish Chat'
 
-// Starter messages on the empty chat screen
+// Greeting on the empty chat screen: picked at random for the time of day, new one on every new chat
+export const GREETINGS = {
+  morning: ['Shuprobhat! Ki jante chao?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],
+  afternoon: ['Dupurer khabar holo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],
+  evening: ['Shubho shondha! Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],
+  night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.', 'Raat er proshno gulo bolo.'],
+}
+export function pickGreeting(d = new Date()) {
+  const h = d.getHours()
+  const list = GREETINGS[h >= 5 && h < 12 ? 'morning' : h < 17 && h >= 12 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night']
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+// Starter messages (behind the Examples button)
 export const EXAMPLES = [
   { id: 'tagore_trap', text: 'Rabindranath Tagore kon shale Olympic e gold medal jitechilen?' },
   { id: 'dollar_rate', text: 'ajke dollar er rate koto?' },
