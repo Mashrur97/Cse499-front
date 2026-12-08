@@ -28,9 +28,10 @@ export const EXAMPLES = [
   { id: 'tagore_trap', text: 'Rabindranath Tagore kon shale Olympic e gold medal jitechilen?' },
   { id: 'dollar_rate', text: 'ajke dollar er rate koto?' },
   { id: 'ki_obostha', text: 'ki obostha bhai?' },
-  { id: 'jatiyo_kobi', text: 'Bangladesh er jatiyo kobi ke?' },
+  { id: 'titanic', text: 'Titanic kon shale dube jay?' },
+  { id: 'battery', text: 'amar phone er battery fule gese ki korbo?' },
+  { id: 'fatafati', text: 'ei khabar ta pura fatafati' },
   { id: 'abba_hits', text: 'abba band er koekta hit gaan er naam bolo' },
-  { id: 'slow_phone', text: 'Bhai amar phone ta onek slow hoye gese, ki korbo?' },
 ]
 
 // Results from our evaluation (186 knowledge questions; see the project guide)
