@@ -22,7 +22,7 @@ export const SidebarIcon = () => <Icon d={<><rect x="3" y="4" width="18" height=
 
 // ChatGPT-style sidebar: new chat, search, the chat list grouped by day, links at the bottom.
 // The list is the public chat log (everyone's chats); dev mode adds hide / unhide on each chat.
-export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCollapse, onBrandTap, dev, busy }) {
+export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCollapse, onBrandTap, onSecretTap, onDevOff, dev, busy }) {
   const { convs, state, more, hasMore, toggle, pending, adminErr, rename } = chats
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState(null)          // { key, draft } while renaming a chat
@@ -43,8 +43,11 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
         <button type="button" onClick={onBrandTap} className="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-1 text-[15px] font-semibold text-text">
           <Logo size={28} />
           {BRAND}
-          {dev && <span className="rounded border border-[#5b4321] px-1.5 py-px font-mono text-[10px] text-amber">dev</span>}
         </button>
+        {dev && (
+          <button type="button" onClick={onDevOff} title="Dev mode is on: click to switch it off"
+            className="mr-auto ml-1 cursor-pointer rounded border border-[#5b4321] bg-transparent px-1.5 py-px font-mono text-[10px] text-amber hover:bg-[#2a1f10]">dev ×</button>
+        )}
         <button type="button" onClick={onCollapse} aria-label="Close sidebar" title="Close sidebar"
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text">
           <SidebarIcon />
@@ -118,7 +121,7 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2">
         <a href="#about" className="rounded-lg px-3 py-2 text-[13.5px] text-muted no-underline transition hover:bg-raise hover:text-text">About the project</a>
         {dev && <a href="#admin" className="rounded-lg px-3 py-2 text-[13.5px] text-amber no-underline transition hover:bg-raise">Admin page</a>}
-        <div className="flex items-center gap-2.5 rounded-lg px-3 py-2">
+        <div onClick={onSecretTap} className="flex cursor-default items-center gap-2.5 rounded-lg px-3 py-2 select-none">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-raise-2 text-[11px] font-semibold text-soft">499</span>
           <span className="flex min-w-0 flex-col leading-tight"><span className="truncate text-[13.5px] text-text">NSU CSE 499</span>
             <span className="truncate text-[11.5px] text-faint">Mashrur and team</span></span>

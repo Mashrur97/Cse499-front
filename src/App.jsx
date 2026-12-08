@@ -40,7 +40,7 @@ export default function App() {
   const page = useHashPage()
   const taps = useRef([])
   const [dev, setDev] = useState(() => load('dev', false))   // dev mode: hide / unhide chats from the sidebar
-  const secretTap = () => {                              // 5 taps on the brand within 4 s switches dev mode on / off
+  const secretTap = () => {                              // 5 taps on the team chip (sidebar bottom) within 4 s switches dev mode on / off
     const now = Date.now()
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
     if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
@@ -73,7 +73,8 @@ export default function App() {
   const current = turns.length ? { key: `c:${convId}`, title: chats.titleOf(`c:${convId}`, turns[0].user), latest: new Date().toISOString(), turns: [] } : null
   const sidebar = (
     <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} onOpen={openConv} onNew={newChat}
-      onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={() => { secretTap(); if (!busy) newChat() }} dev={dev} busy={busy} />
+      onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={() => { if (!busy) newChat() }} onSecretTap={secretTap}
+      onDevOff={() => { setDev(false); save('dev', false) }} dev={dev} busy={busy} />
   )
 
   const last = turns[turns.length - 1]
@@ -104,7 +105,7 @@ export default function App() {
             <button type="button" onClick={toggleSide} aria-label="Open sidebar" title="Open sidebar"
               className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text md:flex"><SidebarIcon /></button>
           )}
-          <a href="#" onClick={e => { e.preventDefault(); secretTap(); if (!busy) newChat() }} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
+          <a href="#" onClick={e => { e.preventDefault(); if (!busy) newChat() }} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
             <Logo size={28} />
             <span className="truncate max-[380px]:hidden">{BRAND}</span>
           </a>
