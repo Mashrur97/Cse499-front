@@ -38,6 +38,16 @@ export async function loadHidden() {
   } catch { return new Set() }
 }
 
+// Chat names the admin set for everyone: titles.json (missing file = none).
+export async function loadTitles() {
+  try {
+    const r = await fetch(`${LOGS_API}/datasets/${LOGS_REPO}/resolve/main/titles.json?t=${Date.now()}`, { cache: 'no-store' })
+    if (!r.ok) return {}
+    const d = await r.json()
+    return d && typeof d.titles === 'object' && d.titles ? d.titles : {}
+  } catch { return {} }
+}
+
 export async function adminCall(body) {
   const r = await fetch('/.netlify/functions/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   let d = {}

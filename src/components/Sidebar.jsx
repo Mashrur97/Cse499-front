@@ -23,8 +23,10 @@ export const SidebarIcon = () => <Icon d={<><rect x="3" y="4" width="18" height=
 // ChatGPT-style sidebar: new chat, search, the chat list grouped by day, links at the bottom.
 // The list is the public chat log (everyone's chats); dev mode adds hide / unhide on each chat.
 export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCollapse, onBrandTap, dev, busy }) {
-  const { convs, state, more, hasMore, toggle, pending, adminErr } = chats
+  const { convs, state, more, hasMore, toggle, pending, adminErr, rename } = chats
   const [q, setQ] = useState('')
+  const [editing, setEditing] = useState(null)          // { key, draft } while renaming a chat
+  const saveEdit = () => { if (editing) { rename(editing.key, editing.draft); setEditing(null) } }
 
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase()
@@ -77,15 +79,29 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
             <div className="px-3 pt-4 pb-1.5 text-[12px] font-medium text-faint">{label}</div>
             {items.map(c => (
               <div key={c.key} className={`group flex items-center rounded-lg transition ${c.key === activeKey ? 'bg-raise-2' : 'hover:bg-raise'} ${c.hidden ? 'opacity-50' : ''}`}>
-                <button type="button" onClick={() => onOpen(c)} disabled={busy} title={c.title}
-                  className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent px-3 py-2 text-left text-[14px] text-soft disabled:cursor-not-allowed">
-                  {c.hidden && <span className="mr-1.5 font-mono text-[10px] text-amber">hidden</span>}{c.title}
-                </button>
-                {dev && c.ids && (
+                {editing?.key === c.key ? (
+                  <input autoFocus value={editing.draft} maxLength={80} aria-label="Chat name"
+                    onChange={e => setEditing({ key: c.key, draft: e.target.value })} onBlur={saveEdit}
+                    onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') setEditing(null) }}
+                    className="m-1 min-w-0 flex-1 rounded-md border border-line-2 bg-ink px-2 py-1.5 text-[14px] text-text outline-none focus:border-lime-deep" />
+                ) : (
+                  <button type="button" onClick={() => onOpen(c)} onDoubleClick={() => setEditing({ key: c.key, draft: c.title })} disabled={busy} title={c.title}
+                    className="min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent px-3 py-2 text-left text-[14px] text-soft disabled:cursor-not-allowed">
+                    {c.hidden && <span className="mr-1.5 font-mono text-[10px] text-amber">hidden</span>}{c.title}
+                  </button>
+                )}
+                {editing?.key !== c.key && (
+                  <button type="button" onClick={() => setEditing({ key: c.key, draft: c.title })}
+                    aria-label="Rename chat" title={dev ? 'Rename for everyone' : 'Rename (only you see this)'}
+                    className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint opacity-100 transition hover:bg-line hover:text-text md:opacity-0 md:group-hover:opacity-100">
+                    {pending === c.key ? '…' : <Icon size={14} d={<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>} />}
+                  </button>
+                )}
+                {dev && c.ids && editing?.key !== c.key && (
                   <button type="button" disabled={pending === c.key} onClick={() => toggle(c.ids, !c.hidden, c.key)}
                     aria-label={c.hidden ? 'Unhide chat' : 'Hide chat'} title={c.hidden ? 'Unhide' : 'Hide from everyone'}
                     className="mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint opacity-100 transition hover:bg-line hover:text-text disabled:cursor-wait md:opacity-0 md:group-hover:opacity-100">
-                    {pending === c.key ? '…' : c.hidden
+                    {c.hidden
                       ? <Icon size={15} d={<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>} />
                       : <Icon size={15} d={<><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6" /><path d="m2 2 20 20" /></>} />}
                   </button>

@@ -70,7 +70,7 @@ export default function App() {
   const empty = !turns.length
   const greeting = useMemo(() => pickGreeting(), [convId]) // eslint-disable-line react-hooks/exhaustive-deps
   const activeKey = opened || `c:${convId}`
-  const current = turns.length ? { key: `c:${convId}`, title: turns[0].user, latest: new Date().toISOString(), turns: [] } : null
+  const current = turns.length ? { key: `c:${convId}`, title: chats.titleOf(`c:${convId}`, turns[0].user), latest: new Date().toISOString(), turns: [] } : null
   const sidebar = (
     <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} onOpen={openConv} onNew={newChat}
       onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={() => { secretTap(); if (!busy) newChat() }} dev={dev} busy={busy} />

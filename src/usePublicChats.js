@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { listSessions, loadSession, loadHidden, adminCall } from './components/PastChats.jsx'
+import { listSessions, loadSession, loadHidden, loadTitles, adminCall } from './components/PastChats.jsx'
 import { chatId } from './chatId.js'
 import { mockLog } from './mock.js'
 
@@ -14,6 +14,8 @@ const REFRESH_MS = 120_000
 export function usePublicChats(dev) {
   const [chats, setChats] = useState([])
   const [hidden, setHidden] = useState(() => new Set())
+  const [titles, setTitles] = useState({})                       // set by the admin for everyone
+  const [mine, setMine] = useState(() => { try { return JSON.parse(localStorage.getItem('my_titles') || '{}') } catch { return {} } })
   const [sessions, setSessions] = useState([])
   const [upTo, setUpTo] = useState(0)
   const [state, setState] = useState('loading')                 // loading | ready | private | error
@@ -24,7 +26,8 @@ export function usePublicChats(dev) {
   const load = useCallback(async (count) => {
     if (MOCK) { setChats(c => (c.length ? c : mockLog())); setState('ready'); return }
     try {
-      const [all, hid] = await Promise.all([listSessions(), loadHidden()])
+      const [all, hid, tt] = await Promise.all([listSessions(), loadHidden(), loadTitles()])
+      setTitles(tt)
       const n = Math.min(all.length, Math.max(count, SESSIONS_PER_LOAD))
       const parts = await Promise.all(all.slice(0, n).map(loadSession))
       if (!alive.current) return
@@ -57,6 +60,26 @@ export function usePublicChats(dev) {
     finally { setPending(null) }
   }, [])
 
+  // Rename: in dev mode for everyone (titles.json), otherwise just in this browser. An empty name resets it.
+  const rename = useCallback(async (key, title) => {
+    title = (title || '').trim().slice(0, 80)
+    if (!dev) {
+      setMine(m => {
+        const n = { ...m }; if (title) n[key] = title; else delete n[key]
+        try { localStorage.setItem('my_titles', JSON.stringify(n)) } catch { /* storage off */ }
+        return n
+      })
+      return
+    }
+    setPending(key); setAdminErr('')
+    try {
+      if (MOCK) { setTitles(t => { const n = { ...t }; if (title) n[key] = title; else delete n[key]; return n }); return }
+      const d = await adminCall({ action: 'title', key, title }); setTitles(d.titles || {})
+    } catch (e) { setAdminErr(e.message) }
+    finally { setPending(null) }
+  }, [dev])
+  const titleOf = useCallback((key, fallback) => mine[key] || titles[key] || fallback, [mine, titles])
+
   const convs = useMemo(() => {
     const groups = new Map()
     for (const c of chats) {
@@ -72,7 +95,7 @@ export function usePublicChats(dev) {
         const hiddenAll = ids.every(id => hidden.has(id))
         return {
           key, ids, hidden: hiddenAll,
-          title: (turns[0].message || '').trim() || '(empty)',
+          title: mine[key] || titles[key] || (turns[0].message || '').trim() || '(empty)',
           latest: turns.reduce((m, t) => ((t.time || '') > m ? t.time : m), ''),
           variant: turns[turns.length - 1].ours_variant || null,
           turns: turns.filter(t => dev || !hidden.has(t._id)),
@@ -80,9 +103,9 @@ export function usePublicChats(dev) {
       })
       .filter(g => g.turns.length && (dev || !g.hidden))
       .sort((a, b) => b.latest.localeCompare(a.latest))
-  }, [chats, hidden, dev])
+  }, [chats, hidden, dev, mine, titles])
 
-  return { convs, state, refresh, more, hasMore: upTo < sessions.length, toggle, pending, adminErr }
+  return { convs, state, refresh, more, hasMore: upTo < sessions.length, toggle, pending, adminErr, rename, titleOf }
 }
 
 // A logged conversation as chat turns for the two columns (everything already finished).
