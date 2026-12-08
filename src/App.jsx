@@ -44,7 +44,7 @@ export default function App() {
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
     if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
   }
-  const { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
+  const { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
   const [drawer, setDrawer] = useState(false)                              // phones
@@ -81,7 +81,7 @@ export default function App() {
     { side: 'ours', title: 'Ours', subtitle: names.ours, accent: true },
   ]
   const note =
-    phase === 'connecting' ? 'Connecting to the GPUs…' :
+    phase === 'connecting' && !warm ? 'Connecting to the GPUs…' :
     phase === 'queued' ? `Someone else is chatting. You're number ${queuePos} in the queue.` : null
 
   return (

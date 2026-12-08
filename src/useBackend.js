@@ -21,6 +21,7 @@ export function useBackend() {
   const [error, setError] = useState(null)
   const client = useRef({ url: null, promise: null })
   const current = useRef(null)                      // { job, finish } of the running request, for Stop
+  const [warm, setWarm] = useState(false)           // true once a reply has arrived from this backend (no more "connecting")
 
   const check = useCallback(async () => {
     if (MOCK) return
@@ -66,7 +67,7 @@ export function useBackend() {
       const stopped = await new Promise(resolve => {
         const job = mockAsk(msg, d => {
           if (current.current?.job !== job) return
-          setPhase('streaming'); setLast({ original: d.original, ours: d.ours })
+          setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours })
           if (d.ours_variant) setNames({ ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
         }, () => resolve(false))
         current.current = { job, finish: () => resolve(true) }
@@ -92,7 +93,7 @@ export function useBackend() {
             if (ev.type === 'data') {
               const d = ev.data?.[0]
               if (d?.error) { reject(new Error(d.error)); continue }
-              if (d?.original) { setPhase('streaming'); setLast({ original: d.original, ours: d.ours }) }
+              if (d?.original) { setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours }) }
               if (d?.ours_variant) setNames(n => n.ours === d.ours_variant ? n : { ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
             } else if (ev.type === 'status') {
               if (ev.stage === 'pending' && typeof ev.position === 'number' && ev.position > 0) { setPhase('queued'); setQueuePos(ev.position) }
@@ -107,7 +108,7 @@ export function useBackend() {
       setPhase(stopped ? 'stopped' : 'done')
     } catch (e) {
       current.current = null
-      setPhase('error'); setError(e?.message || 'Could not reach the backend.')
+      setPhase('error'); setWarm(false); setError(e?.message || 'Could not reach the backend.')
       client.current = { url: null, promise: null }
       check()
     }
@@ -132,7 +133,7 @@ export function useBackend() {
   }, [])
 
   const busy = phase === 'connecting' || phase === 'queued' || phase === 'streaming'
-  return { link, names, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+  return { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
 }
 
 function newId() {
