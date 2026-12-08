@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Logo from './components/Logo.jsx'
 import { useBackend, ago } from './useBackend.js'
 import { BRAND, EXAMPLES, pickGreeting } from './config.js'
 import ChatColumn from './components/ChatColumn.jsx'
@@ -104,7 +105,7 @@ export default function App() {
               className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text md:flex"><SidebarIcon /></button>
           )}
           <a href="#" onClick={e => { e.preventDefault(); secretTap(); if (!busy) newChat() }} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime font-display text-[15px] font-bold text-ink" aria-hidden="true">B</span>
+            <Logo size={28} />
             <span className="truncate max-[380px]:hidden">{BRAND}</span>
           </a>
         </div>

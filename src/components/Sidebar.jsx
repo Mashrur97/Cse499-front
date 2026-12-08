@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Logo from './Logo.jsx'
 import { BRAND } from '../config.js'
 
 const DAY = 86_400_000
@@ -38,7 +39,7 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
     <div className="flex h-full w-[272px] flex-col bg-panel">
       <div className="flex h-14 shrink-0 items-center justify-between px-3">
         <button type="button" onClick={onBrandTap} className="flex cursor-pointer items-center gap-2 border-0 bg-transparent p-1 text-[15px] font-semibold text-text">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime font-display text-[15px] font-bold text-ink" aria-hidden="true">B</span>
+          <Logo size={28} />
           {BRAND}
           {dev && <span className="rounded border border-[#5b4321] px-1.5 py-px font-mono text-[10px] text-amber">dev</span>}
         </button>
