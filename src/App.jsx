@@ -72,7 +72,7 @@ export default function App() {
   const current = turns.length ? { key: `c:${convId}`, title: turns[0].user, latest: new Date().toISOString(), turns: [] } : null
   const sidebar = (
     <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} onOpen={openConv} onNew={newChat}
-      onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={secretTap} dev={dev} busy={busy} />
+      onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={() => { secretTap(); if (!busy) newChat() }} dev={dev} busy={busy} />
   )
 
   const last = turns[turns.length - 1]
@@ -103,7 +103,7 @@ export default function App() {
             <button type="button" onClick={toggleSide} aria-label="Open sidebar" title="Open sidebar"
               className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted transition hover:bg-raise hover:text-text md:flex"><SidebarIcon /></button>
           )}
-          <a href="#" onClick={secretTap} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
+          <a href="#" onClick={e => { e.preventDefault(); secretTap(); if (!busy) newChat() }} className={`items-center gap-2 px-1 text-[16px] font-semibold text-text no-underline ${sideOpen ? 'flex md:hidden' : 'flex'}`}>
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime font-display text-[15px] font-bold text-ink" aria-hidden="true">B</span>
             <span className="truncate max-[380px]:hidden">{BRAND}</span>
           </a>
@@ -173,7 +173,7 @@ export default function App() {
               )}
               <Composer onSend={send} onStop={stop} busy={busy} disabled={offline}
                 placeholder={offline ? 'The models are offline' : empty ? 'Message both models in Banglish…' : 'Reply…'}
-                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} examples={EXAMPLES} />
+                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} examples={EXAMPLES} modelName={names.ours} />
               <p className="m-0 text-center text-[12px] leading-relaxed text-faint">
                 Ours isn't perfect, but it understands Banglish. Chats are saved anonymously and shown publicly.
               </p>

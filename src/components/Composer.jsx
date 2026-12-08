@@ -3,7 +3,7 @@ import { MAX_CHARS } from '../config.js'
 
 // The message box at the bottom: grows with the text, Enter sends, Shift+Enter is a new line.
 // The ⋯ menu holds the two settings (conversation mode, giving the original our instruction).
-export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys, examples = [] }) {
+export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys, examples = [], modelName }) {
   const [msg, setMsg] = useState('')
   const [menu, setMenu] = useState(false)
   const [ideas, setIdeas] = useState(false)              // the example-messages popover
@@ -36,12 +36,18 @@ export default function Composer({ onSend, onStop, busy, disabled, placeholder, 
       />
       <div className="flex items-center justify-between gap-2 px-3 pb-3">
         <div ref={menuRef} className="relative">
-          <button type="button" aria-label="Settings" aria-expanded={menu} onClick={() => setMenu(m => !m)}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted transition hover:bg-line hover:text-text">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+          <button type="button" aria-label="Model and settings" aria-expanded={menu} onClick={() => setMenu(m => !m)}
+            className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 text-[13px] font-medium transition hover:bg-line hover:text-text ${menu ? 'bg-line text-text' : 'bg-transparent text-soft'}`}>
+            <span className="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true" />
+            {modelName || 'Ours'}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
           {menu && (
             <div className="absolute bottom-11 left-0 z-20 w-[290px] rounded-2xl border border-line-2 bg-panel p-2 shadow-[0_12px_40px_rgba(0,0,0,.5)]">
+              <div className="px-3 pt-2 pb-2 text-[12px] leading-snug text-faint">
+                Ours: <span className="text-soft">{modelName || 'our fine-tuned model'}</span> · left side: the same model before our training
+              </div>
+              <div className="my-1 border-t border-line" />
               <div className="px-3 pt-2 pb-1 text-[12px] font-medium text-faint">Conversation</div>
               {[['chat', 'Chat', 'Each model remembers its own earlier replies'], ['single', 'One-shot', 'Every message starts fresh']].map(([m, label, note]) => (
                 <button key={m} type="button" disabled={busy} onClick={() => { if (mode !== m) setMode(m); setMenu(false) }}

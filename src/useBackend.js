@@ -12,10 +12,11 @@ const EMPTY = { text: '', tokens: 0, done: false, hit_limit: false, certainty: n
 // Each model only sees its OWN earlier replies (plus the shared user messages).
 export function useBackend() {
   const [link, setLink] = useState(MOCK ? { state: 'online', url: 'mock', updated: new Date().toISOString() } : { state: 'checking', url: null, updated: null })
-  const [names, setNames] = useState({ original: null, ours: null })   // filled in from the backend's replies
-  const [turns, setTurns] = useState([])            // [{ user, original, ours }]
-  const [mode, setModeState] = useState('chat')     // chat: each model sees its own history | single: every message starts fresh
-  const convId = useRef(newId())
+  const saved = useRef(loadSaved())                 // the chat you were in before a reload (this browser only)
+  const [names, setNames] = useState(saved.current?.names || { original: null, ours: null })   // filled in from the backend's replies
+  const [turns, setTurns] = useState(saved.current?.turns || [])            // [{ user, original, ours }]
+  const [mode, setModeState] = useState(saved.current?.mode || 'chat')     // chat: each model sees its own history | single: every message starts fresh
+  const convId = useRef(saved.current?.id || newId())
   const [phase, setPhase] = useState('idle')        // idle | connecting | queued | streaming | done | error
   const [queuePos, setQueuePos] = useState(null)
   const [error, setError] = useState(null)
@@ -133,7 +134,24 @@ export function useBackend() {
   }, [])
 
   const busy = phase === 'connecting' || phase === 'queued' || phase === 'streaming'
+  useEffect(() => {                                 // save the chat once a reply settles, so a reload reopens it
+    if (busy) return
+    try {
+      if (turns.length) localStorage.setItem(SAVE_KEY, JSON.stringify({ id: convId.current, turns, mode, names }))
+      else localStorage.removeItem(SAVE_KEY)
+    } catch { /* private mode / storage off: reload just starts fresh */ }
+  }, [turns, busy, mode, names])
   return { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+}
+
+const SAVE_KEY = 'current_chat'
+function loadSaved() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')
+    if (!d || !Array.isArray(d.turns) || !d.turns.length) return null
+    const fin = s => ({ ...s, done: true })          // a reply cut by the reload counts as finished
+    return { ...d, turns: d.turns.map(t => ({ ...t, original: fin(t.original), ours: fin(t.ours) })) }
+  } catch { return null }
 }
 
 function newId() {
