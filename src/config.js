@@ -15,7 +15,7 @@ export const GREETINGS = {
   morning: ['Ki obostha? Ajke ki plan?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],
   afternoon: ['Dupurer khabar holo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],
   evening: ['Din kemon gelo? Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],
-  night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.', 'Raat er proshno gulo bolo.'],
+  night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.'],
 }
 export function pickGreeting(d = new Date()) {
   const h = d.getHours()
