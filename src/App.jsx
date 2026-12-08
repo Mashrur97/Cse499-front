@@ -182,9 +182,8 @@ export default function App() {
               <Composer onSend={send} onStop={stop} busy={busy} disabled={offline}
                 placeholder={offline ? 'The models are offline' : empty ? 'Message both models in Banglish…' : 'Reply…'}
                 mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} />
-              <p className="m-0 hidden text-center text-[12px] leading-relaxed text-faint sm:block">
-                Both models answer greedily, so the same message gives the same reply. Chats are saved anonymously for our research
-                and listed publicly in the sidebar.
+              <p className="m-0 text-center text-[12px] leading-relaxed text-faint">
+                Ours isn't perfect, but it understands Banglish. Chats are saved anonymously and shown publicly.
               </p>
             </div>
           </div>
