@@ -12,9 +12,9 @@ export const BRAND = 'Banglish Chat'
 
 // Greeting on the empty chat screen: picked at random for the time of day, new one on every new chat
 export const GREETINGS = {
-  morning: ['Shuprobhat! Ki jante chao?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],
+  morning: ['Ki obostha? Ajke ki plan?', 'Shokal shokal ki mathay ghurche?', 'Cha kheyecho? Bolo, ki niye kotha bolbo?'],
   afternoon: ['Dupurer khabar holo? Ki jante chao?', 'Ajke ki niye kotha bolbo?', 'Bolo, ki help lagbe?'],
-  evening: ['Shubho shondha! Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],
+  evening: ['Din kemon gelo? Ki jante chao?', 'Shondhar adda shuru kori?', 'Cha er sathe ki proshno ache?'],
   night: ['Eto raate jege? Ki jante chao?', 'Ghum ashche na? Cholo kotha boli.', 'Raat er proshno gulo bolo.'],
 }
 export function pickGreeting(d = new Date()) {
