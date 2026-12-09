@@ -11,7 +11,11 @@ const EMPTY = { text: '', tokens: 0, done: false, hit_limit: false, certainty: n
 // Finds the live Kaggle backend (v5) through link.json. Chat mode holds a conversation via /chat_stream; one-shot uses /stream.
 // Each model only sees its OWN earlier replies (plus the shared user messages).
 export function useBackend() {
-  const [link, setLink] = useState(MOCK ? { state: 'online', url: 'mock', updated: new Date().toISOString() } : { state: 'checking', url: null, updated: null })
+  const [link, setLink] = useState(MOCK
+    ? { state: 'online', url: 'mock', updated: new Date().toISOString(), sizes: ['9B', '4B'], models: { '9B': 'CWH+-I 9B', '4B': 'CWH+-D 4B' } }
+    : { state: 'checking', url: null, updated: null })
+  // Model size (v9.1 backends serve 9B and 4B; older ones serve one size and get no size field at all)
+  const [size, setSizeState] = useState(() => { try { return localStorage.getItem('size') } catch { return null } })
   const saved = useRef(loadSaved())                 // the chat you were in before a reload (this browser only)
   const [names, setNamesState] = useState(() => saved.current?.names || lastNames())   // from the backend (link.json or replies)
   const setNames = upd => setNamesState(n => {                                         // remember the last model seen
@@ -37,8 +41,9 @@ export function useBackend() {
       const info = await r.json()
       const fresh = info.updated && (Date.now() - new Date(info.updated)) / 60000 < STALE_MIN
       if (info.status === 'online' && info.url && fresh) {
-        setLink({ state: 'online', url: info.url, updated: info.updated })
-        if (info.ours_variant) setNames(n => (n.ours === info.ours_variant ? n : { ours: info.ours_variant, original: originalNameFor(info.ours_variant) }))
+        const sizes = Array.isArray(info.sizes) && info.sizes.length ? info.sizes : null
+        setLink({ state: 'online', url: info.url, updated: info.updated, sizes, models: info.models || null })
+        if (!sizes && info.ours_variant) setNames(n => (n.ours === info.ours_variant ? n : { ours: info.ours_variant, original: originalNameFor(info.ours_variant) }))
       }
       else setLink({ state: 'offline', url: null, updated: info.updated || null })
     } catch {
@@ -57,6 +62,13 @@ export function useBackend() {
     return client.current.promise
   }, [])
 
+  const effSize = link.sizes ? (link.sizes.includes(size) ? size : link.sizes[0]) : null
+  useEffect(() => {                                 // the column labels follow the chosen size straight away
+    const v = effSize && link.models?.[effSize]
+    if (v) setNames(n => (n.ours === v ? n : { ours: v, original: originalNameFor(v) }))
+  }, [effSize, link.models]) // eslint-disable-line react-hooks/exhaustive-deps
+  const setSize = useCallback(s => { if (current.current) return; setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }, [])
+
   const setLast = upd => setTurns(ts => ts.length ? [...ts.slice(0, -1), { ...ts[ts.length - 1], ...upd }] : ts)
 
   const ask = useCallback(async (text, baseSys) => {
@@ -74,7 +86,7 @@ export function useBackend() {
     setTurns(ts => [...(mode === 'chat' ? ts : []), { user: msg, original: EMPTY, ours: EMPTY }])
     if (MOCK) {
       const stopped = await new Promise(resolve => {
-        const job = mockAsk(msg, d => {
+        const job = mockAsk(msg, effSize, d => {
           if (current.current?.job !== job) return
           setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours })
           if (d.ours_variant) setNames({ ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
@@ -90,9 +102,9 @@ export function useBackend() {
       const job = multi
         ? c.submit('/chat_stream', {
             user_text: msg, base_sys: !!baseSys, history_json: JSON.stringify(history),
-            conversation_id: convId.current, turn: turnIndex,
+            conversation_id: convId.current, turn: turnIndex, ...(effSize ? { size: effSize } : {}),
           })
-        : c.submit('/stream', { user_text: msg, base_sys: !!baseSys })
+        : c.submit('/stream', { user_text: msg, base_sys: !!baseSys, ...(effSize ? { size: effSize } : {}) })
       const stopped = await new Promise((resolve, reject) => {
         current.current = { job, finish: () => resolve(true) }
         // Consume in the background and settle on "complete": never `break` out of this loop (the client hangs on return()).
@@ -121,7 +133,7 @@ export function useBackend() {
       client.current = { url: null, promise: null }
       check()
     }
-  }, [link, getClient, check, turns, mode])
+  }, [link, getClient, check, turns, mode, effSize])
 
   const clearChat = useCallback(() => { if (current.current) return; setTurns([]); setError(null); setPhase('idle'); convId.current = newId() }, [])
   // Open a saved conversation (from the chat list) and keep chatting in it: later turns are logged under the same id.
@@ -129,7 +141,11 @@ export function useBackend() {
     if (current.current) return
     setModeState('chat'); setTurns(ts); setError(null); setPhase('idle'); convId.current = id || newId()
     if (variant) setNames({ ours: variant, original: originalNameFor(variant) })
-  }, [])
+    if (variant && link.sizes) {                    // continue a saved chat on the size it was made with, if served
+      const s = /9B/i.test(variant) ? '9B' : '4B'
+      if (link.sizes.includes(s)) { setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }
+    }
+  }, [link.sizes])
   const setMode = useCallback(m => { if (current.current) return; setModeState(m); clearChat() }, [clearChat])
 
   // Stop: cancel on the server too (frees the GPUs for the next visitor), keep what was written so far.
@@ -149,7 +165,7 @@ export function useBackend() {
       else localStorage.removeItem(SAVE_KEY)
     } catch { /* private mode / storage off: reload just starts fresh */ }
   }, [turns, busy, mode, names])
-  return { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+  return { link, names, size: effSize, setSize, sizes: link.sizes || [], models: link.models || {}, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
 }
 
 function lastNames() {

@@ -3,7 +3,7 @@ import { MAX_CHARS } from '../config.js'
 
 // The message box at the bottom: grows with the text, Enter sends, Shift+Enter is a new line.
 // The ⋯ menu holds the two settings (conversation mode, giving the original our instruction).
-export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys, examples = [], modelName }) {
+export default function Composer({ onSend, onStop, busy, disabled, placeholder, mode, setMode, baseSys, setBaseSys, examples = [], modelName, sizes = [], size, setSize, models = {} }) {
   const [msg, setMsg] = useState('')
   const [menu, setMenu] = useState(false)
   const [ideas, setIdeas] = useState(false)              // the example-messages popover
@@ -48,6 +48,18 @@ export default function Composer({ onSend, onStop, busy, disabled, placeholder, 
                 Ours: <span className="text-soft">{modelName || 'our fine-tuned model'}</span> · left side: the same model before our training
               </div>
               <div className="my-1 border-t border-line" />
+              {sizes.length > 1 && (<>
+                <div className="px-3 pt-2 pb-1 text-[12px] font-medium text-faint">Model size</div>
+                {sizes.map(sz => (
+                  <button key={sz} type="button" disabled={busy} onClick={() => { setSize(sz); setMenu(false) }}
+                    className="flex w-full cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left transition hover:bg-raise disabled:cursor-not-allowed disabled:opacity-50">
+                    <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${size === sz ? 'border-lime bg-lime' : 'border-line-2'}`} />
+                    <span className="flex flex-col"><span className="text-[14px] text-text">{sz}{models[sz] ? <span className="ml-1.5 font-mono text-[12px] text-faint">{models[sz]}</span> : null}</span>
+                      <span className="text-[12px] text-faint">{sz === '9B' ? 'Our best model' : sz === '4B' ? 'Small enough to run on a phone' : ''}</span></span>
+                  </button>
+                ))}
+                <div className="my-1 border-t border-line" />
+              </>)}
               <div className="px-3 pt-2 pb-1 text-[12px] font-medium text-faint">Conversation</div>
               {[['chat', 'Chat', 'Each model remembers its own earlier replies'], ['single', 'One-shot', 'Every message starts fresh']].map(([m, label, note]) => (
                 <button key={m} type="button" disabled={busy} onClick={() => { if (mode !== m) setMode(m); setMenu(false) }}

@@ -45,7 +45,7 @@ export default function App() {
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
     if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
   }
-  const { link, names, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
+  const { link, names, size, setSize, sizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
   const [drawer, setDrawer] = useState(false)                              // phones
@@ -175,7 +175,8 @@ export default function App() {
               )}
               <Composer onSend={send} onStop={stop} busy={busy} disabled={offline}
                 placeholder={offline ? 'The models are offline' : empty ? 'Message both models in Banglish…' : 'Reply…'}
-                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} examples={EXAMPLES} modelName={names.ours} />
+                mode={mode} setMode={setMode} baseSys={baseSys} setBaseSys={setBaseSys} examples={EXAMPLES} modelName={names.ours}
+                sizes={sizes} size={size} setSize={setSize} models={models} />
               <p className="m-0 text-center text-[12px] leading-relaxed text-faint">
                 Ours isn't perfect, but it understands Banglish. Chats are saved anonymously and shown publicly.
               </p>

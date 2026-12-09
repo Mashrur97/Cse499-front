@@ -11,7 +11,7 @@ const REPLIES = [
 ]
 let n = 0
 
-export function mockAsk(msg, onData, onDone) {
+export function mockAsk(msg, size, onData, onDone) {
   const r = REPLIES[n++ % REPLIES.length]
   const job = { stopped: false }
   const len = [0, 0], speed = [9, 6]                      // characters per tick: the original is a bit faster
@@ -20,7 +20,7 @@ export function mockAsk(msg, onData, onDone) {
     for (const i of [0, 1]) len[i] = Math.min([r.original, r.ours][i].length, len[i] + speed[i])
     const side = (t, l) => ({ text: t.slice(0, l), tokens: Math.round(l / 4), done: l >= t.length, hit_limit: false,
                               certainty: null, tok_per_s: 7.4 })
-    onData({ original: side(r.original, len[0]), ours: side(r.ours, len[1]), all_done: false, ours_variant: 'CWH+-I 9B' })
+    onData({ original: side(r.original, len[0]), ours: side(r.ours, len[1]), all_done: false, ours_variant: size === '4B' ? 'CWH+-D 4B' : 'CWH+-I 9B' })
     if (len[0] >= r.original.length && len[1] >= r.ours.length) onDone()
     else setTimeout(tick, 200)
   }
