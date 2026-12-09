@@ -61,7 +61,7 @@ export default function About({ onSecretTap }) {
         <span className="font-mono text-[13px] text-faint">Unlocking Pretrained Knowledge Through Banglish</span>
         <HeroTitle />
         <p className="m-0 max-w-[600px] text-[17px] leading-[1.6] text-muted">
-          Ask anything in Banglish. The original model and our fine-tuned version answer side by side, live, on two GPUs.
+          Ask anything in Banglish. The original Qwen models and our fine-tuned versions (4B and 9B) answer side by side, live.
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <a href="#" className="rounded-[9px] bg-lime px-5 py-3 text-[15px] font-semibold text-ink no-underline transition hover:bg-lime-2">Try it</a>
@@ -83,14 +83,20 @@ export default function About({ onSecretTap }) {
             </div>
           ))}
         </div>
+        <div className="flex flex-col gap-1.5 rounded-[10px] border border-line border-l-2 border-l-lime/70 bg-raise px-4 py-4 sm:flex-row sm:items-baseline sm:gap-4">
+          <span className="shrink-0 font-mono text-xs text-lime">and the 9B?</span>
+          <span className="text-[14.5px] leading-[1.6] text-muted">
+            The bigger Qwen3.5-9B already knows the facts, but it sometimes slips into English or mixed replies. Our adapter keeps it answering in Banglish. Full numbers coming soon.
+          </span>
+        </div>
       </section>
       <section className="flex flex-col gap-5">
         <h2 className="m-0 font-display text-[26px] font-bold">How it works</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {[
             ['01 data', '172k Banglish rows', 'Real Banglish chat, Wikipedia-grounded Q&A and premise-checking examples, written with Gemini as the teacher.'],
-            ['02 train', 'QLoRA on 2 × T4', 'A small add-on (0.8% extra weights) on Qwen3-4B. Ten controlled variants; the winner picked by a rule fixed in advance.'],
-            ['03 ship', 'Offline, 2.5 GB', '4-bit GGUF on Android: 3.4 tok/s on a Snapdragon 855+, 6-7 on an 870. No internet needed.'],
+            ['02 train', 'QLoRA on 2 × T4', 'A small add-on (0.8% extra weights) on Qwen3-4B, and the same recipe on Qwen3.5-9B. Ten controlled 4B variants; the winner picked by a rule fixed in advance.'],
+            ['03 ship', 'Offline, 2.5 GB', 'The 4B as a 4-bit GGUF on Android: 3.4 tok/s on a Snapdragon 855+, 6-7 on an 870. No internet needed. The 9B runs on the demo GPUs.'],
           ].map(([k, t, d]) => (
             <div key={k} className="flex flex-col gap-2 rounded-xl border border-line p-5">
               <span className="font-mono text-xs text-lime">{k}</span>
