@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Client } from '@gradio/client'
 import { LINK_URL, POLL_MS, STALE_MIN, MAX_CHARS, originalNameFor } from './config.js'
 import { mockAsk } from './mock.js'
@@ -62,12 +62,21 @@ export function useBackend() {
     return client.current.promise
   }, [])
 
-  const effSize = link.sizes ? (link.sizes.includes(size) ? size : link.sizes[0]) : null
+  // Sizes saved inside the chat on screen (chats made with every size answering keep each size's replies),
+  // so a saved chat can still flip 4B / 9B while the GPUs are offline.
+  const inChat = useMemo(() => {
+    const models = {}
+    for (const t of turns) for (const [k, v] of Object.entries(t.bySize || {})) if (!models[k]) models[k] = v?.ours_variant || ''
+    return { sizes: Object.keys(models), models }
+  }, [turns])
+  const viewSizes = link.sizes || (inChat.sizes.length > 1 ? inChat.sizes : null)
+  const viewModels = link.models || inChat.models
+  const effSize = viewSizes ? (viewSizes.includes(size) ? size : viewSizes[0]) : null
   const allMode = !!(link.sizes && link.sizes.length > 1)   // every size answers each message; the toggle only changes the view
   useEffect(() => {                                 // the column labels follow the chosen size straight away
-    const v = effSize && link.models?.[effSize]
+    const v = effSize && viewModels?.[effSize]
     if (v) setNames(n => (n.ours === v ? n : { ours: v, original: originalNameFor(v) }))
-  }, [effSize, link.models]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [effSize, viewModels]) // eslint-disable-line react-hooks/exhaustive-deps
   const setSize = useCallback(s => { if (current.current && !allMode) return; setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }, [allMode])
 
   const setLast = upd => setTurns(ts => ts.length ? [...ts.slice(0, -1), { ...ts[ts.length - 1], ...upd }] : ts)
@@ -149,9 +158,9 @@ export function useBackend() {
     if (current.current) return
     setModeState('chat'); setTurns(ts); setError(null); setPhase('idle'); convId.current = id || newId()
     if (variant) setNames({ ours: variant, original: originalNameFor(variant) })
-    if (variant && link.sizes) {                    // continue a saved chat on the size it was made with, if served
+    if (variant) {                                  // continue / view a saved chat on the size it was made with, if available
       const s = /9B/i.test(variant) ? '9B' : '4B'
-      if (link.sizes.includes(s)) { setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }
+      if (!link.sizes || link.sizes.includes(s)) { setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }
     }
   }, [link.sizes])
   const setMode = useCallback(m => { if (current.current) return; setModeState(m); clearChat() }, [clearChat])
@@ -174,8 +183,8 @@ export function useBackend() {
     } catch { /* private mode / storage off: reload just starts fresh */ }
   }, [turns, busy, mode, names])
   // with several sizes the labels simply follow the chosen size (the backend's names per size, from link.json)
-  const shownNames = effSize && link.models?.[effSize] ? { ours: link.models[effSize], original: originalNameFor(link.models[effSize]) } : names
-  return { link, names: shownNames, size: effSize, setSize, allMode, sizes: link.sizes || [], models: link.models || {}, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+  const shownNames = effSize && viewModels?.[effSize] ? { ours: viewModels[effSize], original: originalNameFor(viewModels[effSize]) } : names
+  return { link, names: shownNames, size: effSize, setSize, allMode, sizes: link.sizes || [], viewSizes: viewSizes || [], models: link.models || {}, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
 }
 
 function lastNames() {

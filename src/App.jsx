@@ -54,7 +54,7 @@ export default function App() {
     }
     on(); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on)
   }, [])
-  const { link, names, size, setSize, allMode, sizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
+  const { link, names, size, setSize, allMode, sizes, viewSizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
   const [drawer, setDrawer] = useState(false)                              // phones
@@ -163,10 +163,10 @@ export default function App() {
             </div>
           ) : (
             <>
-              {allMode && sizes.length > 1 && (
+              {viewSizes.length > 1 && (
                 <div className="relative z-10 flex shrink-0 justify-center border-b border-line py-2">
                   <div role="radiogroup" aria-label="Model size" className="relative flex rounded-full border border-line-2 bg-raise p-0.5">
-                    {[...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).map(sz => (
+                    {[...viewSizes].sort((a, b) => parseFloat(a) - parseFloat(b)).map(sz => (
                       <button key={sz} type="button" role="radio" aria-checked={size === sz} onClick={() => setSize(sz)}
                         className={`cursor-pointer rounded-full border-0 px-4 py-1 text-[13px] font-semibold transition ${size === sz ? 'bg-lime text-ink' : 'bg-transparent text-muted hover:text-text'}`}>
                         {sz}
