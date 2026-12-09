@@ -153,9 +153,9 @@ export default function App() {
           ) : (
             <>
               {allMode && sizes.length > 1 && (
-                <div className="flex shrink-0 items-center justify-center gap-3 border-b border-line py-2">
-                  <span className="hidden text-[12px] text-faint sm:inline">Same message, model size:</span>
-                  <div role="radiogroup" aria-label="Model size" className="flex rounded-full border border-line-2 bg-raise p-0.5">
+                <div className="flex shrink-0 justify-center border-b border-line py-2">
+                  <div role="radiogroup" aria-label="Model size" className="relative flex rounded-full border border-line-2 bg-raise p-0.5">
+                    <span className="pointer-events-none absolute top-1/2 right-full mr-3 hidden -translate-y-1/2 text-[12px] whitespace-nowrap text-faint lg:inline">Same message, model size</span>
                     {[...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).map(sz => (
                       <button key={sz} type="button" role="radio" aria-checked={size === sz} onClick={() => setSize(sz)}
                         className={`cursor-pointer rounded-full border-0 px-4 py-1 text-[13px] font-semibold transition ${size === sz ? 'bg-lime text-ink' : 'bg-transparent text-muted hover:text-text'}`}>
