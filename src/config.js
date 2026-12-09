@@ -1,3 +1,6 @@
+import tasliaPhoto from './assets/team/taslia-zaman.jpg'
+import isnatPhoto from './assets/team/isnat-hossain-rijon.jpg'
+
 // Where the Kaggle notebook publishes its current public link (refreshed every 10 minutes while it runs).
 export const LINK_URL =
   import.meta.env.VITE_LINK_URL ||
@@ -43,7 +46,7 @@ export const originalNameFor = ours => (/9B/i.test(ours || '') ? 'Qwen3.5-9B' : 
 // Results of the 4B model (the paper's official model) for the About page
 export const STATS = [
   // parts: plain strings stay still; {from, to, decimals, delay} pieces count when the box scrolls into view
-  { key: 'knowledge_bn', parts: [{ from: 0, to: 69.4, decimals: 1 }, ' → ', { from: 0, to: 81.7, decimals: 1 }, '%'], note: 'questions right in Banglish' },
+  { key: 'knowledge_bn', parts: [{ from: 0, to: 69.4, decimals: 1 }, '\u00A0→\u00A0', { from: 0, to: 81.7, decimals: 1 }, '%'], note: 'questions right in Banglish' },
   { key: 'p_value', parts: [{ from: 1, to: 0.0008, decimals: 4 }], note: 'vs the original (McNemar)' },
   { key: 'train_rows', parts: [{ from: 0, to: 172128, decimals: 0, sep: true }], note: 'Banglish examples' },
   { key: 'phone_size', parts: [{ from: 0, to: 2.5, decimals: 1 }, ' GB'], note: 'runs offline' },
@@ -52,3 +55,11 @@ export const STATS = [
 // Past chats: the Kaggle backend uploads every chat to this HF dataset (must be PUBLIC for the site to read it).
 export const LOGS_REPO = import.meta.env.VITE_LOGS_REPO || 'mashrur991/banglish-demo-logs'
 export const LOGS_API = import.meta.env.VITE_LOGS_API || 'https://huggingface.co'
+
+// Team Banglish members shown in the About Us page.
+// To add Mashrur Reza's photo, drop an image in src/assets/team/, import it above, and assign it below.
+export const TEAM_MEMBERS = [
+  { name: 'Taslia Zaman', photo: tasliaPhoto },
+  { name: 'Mashrur Reza', photo: '' },
+  { name: 'Isnat Hossain Rijon', photo: isnatPhoto },
+]

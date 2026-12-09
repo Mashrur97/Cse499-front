@@ -6,6 +6,7 @@ import ChatColumn from './components/ChatColumn.jsx'
 import Composer from './components/Composer.jsx'
 import PastChats from './components/PastChats.jsx'
 import About from './components/About.jsx'
+import NeuralLetters from './components/NeuralLetters.jsx'
 import Sidebar, { SidebarIcon } from './components/Sidebar.jsx'
 import { usePublicChats, toTurns } from './usePublicChats.js'
 
@@ -49,6 +50,7 @@ export default function App() {
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
   const [drawer, setDrawer] = useState(false)                              // phones
+  useEffect(() => { setDrawer(false) }, [page])                            // close phone drawer on navigation (e.g. About Us)
   const [opened, setOpened] = useState(null)             // key of a one-shot chat opened from the list
   const toggleSide = () => setSideOpen(o => { save('sidebar', !o); return !o })
   const goChat = () => { if (window.location.hash) window.location.hash = '' }
@@ -72,7 +74,7 @@ export default function App() {
   const activeKey = opened || `c:${convId}`
   const current = turns.length ? { key: `c:${convId}`, title: chats.titleOf(`c:${convId}`, turns[0].user), latest: new Date().toISOString(), turns: [] } : null
   const sidebar = (
-    <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} onOpen={openConv} onNew={newChat}
+    <Sidebar chats={chats} activeKey={activeKey} current={opened ? null : current} page={page} onOpen={openConv} onNew={newChat}
       onCollapse={() => (drawer ? setDrawer(false) : toggleSide())} onBrandTap={() => { if (!busy) newChat() }} onSecretTap={secretTap}
       onDevOff={() => { setDev(false); save('dev', false) }} dev={dev} busy={busy} />
   )
@@ -122,7 +124,7 @@ export default function App() {
             </button>
           )}
           {page !== 'chat' && <NavLink href="#">Chat</NavLink>}
-          <NavLink href="#about" active={page === 'about'}>About</NavLink>
+          <NavLink href="#about" active={page === 'about'}>About Us</NavLink>
           <span className="ml-1 hidden sm:inline-flex"><Status link={link} /></span>
         </nav>
       </header>
@@ -132,9 +134,10 @@ export default function App() {
       ) : page === 'about' ? (
         <div className="flex-1 overflow-y-auto"><About /></div>
       ) : (
-        <main className="flex min-h-0 flex-1 flex-col">
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-ink">
+          <NeuralLetters active={empty} />
           {empty ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-8">
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-8">
               <div className="m-auto flex w-full flex-col items-center gap-7">
               <div className="flex flex-col items-center gap-3 text-center">
                 <h1 className="m-0 font-display text-[30px] font-bold sm:text-[38px]">{greeting}</h1>
@@ -143,7 +146,7 @@ export default function App() {
                 </p>
               </div>
               {offline && link.state !== 'checking' && (
-                <div className="max-w-[560px] rounded-2xl border border-line-2 bg-raise px-5 py-4 text-center text-[14.5px] leading-relaxed text-muted" role="status">
+                <div className="max-w-[560px] rounded-2xl border border-line-2 bg-raise/90 px-5 py-4 text-center text-[14.5px] leading-relaxed text-muted backdrop-blur-xs" role="status">
                   The models are offline right now. They run on a free GPU session we start for demos
                   {link.updated ? <> (last online {ago(link.updated)})</> : null}. This page switches on by itself when it's running.
                 </div>
@@ -153,7 +156,7 @@ export default function App() {
           ) : (
             <>
               {allMode && sizes.length > 1 && (
-                <div className="flex shrink-0 justify-center border-b border-line py-2">
+                <div className="relative z-10 flex shrink-0 justify-center border-b border-line py-2">
                   <div role="radiogroup" aria-label="Model size" className="relative flex rounded-full border border-line-2 bg-raise p-0.5">
                     {[...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).map(sz => (
                       <button key={sz} type="button" role="radio" aria-checked={size === sz} onClick={() => setSize(sz)}
@@ -164,7 +167,7 @@ export default function App() {
                   </div>
                 </div>
               )}
-              <div className="flex shrink-0 border-b border-line md:hidden" role="tablist">
+              <div className="relative z-10 flex shrink-0 border-b border-line md:hidden" role="tablist">
                 {cols.map(c => (
                   <button key={c.side} type="button" role="tab" aria-selected={tab === c.side} onClick={() => setTab(c.side)}
                     className={`flex flex-1 cursor-pointer items-center justify-center gap-2 border-0 border-b-2 bg-transparent py-3 text-[14px] transition ${
@@ -174,7 +177,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2 md:divide-x md:divide-line">
+              <div className="relative z-10 grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2 md:divide-x md:divide-line">
                 {cols.map(c => (
                   <ChatColumn key={c.side} {...c} turns={view} streaming={streaming} stopped={stopped} hidden={tab !== c.side} />
                 ))}
@@ -182,7 +185,7 @@ export default function App() {
             </>
           )}
 
-          <div className="shrink-0 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-5">
+          <div className="relative z-10 shrink-0 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-5">
             <div className="mx-auto flex w-full max-w-[860px] flex-col gap-2">
               {(note || error) && (
                 <div className={`text-center text-[13px] ${error ? 'text-red' : 'text-muted'}`} role={error ? 'alert' : 'status'}>{error ? `Something went wrong: ${error}` : note}</div>

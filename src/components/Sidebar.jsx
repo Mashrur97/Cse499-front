@@ -22,7 +22,7 @@ export const SidebarIcon = () => <Icon d={<><rect x="3" y="4" width="18" height=
 
 // ChatGPT-style sidebar: new chat, search, the chat list grouped by day, links at the bottom.
 // The list is the public chat log (everyone's chats); dev mode adds hide / unhide on each chat.
-export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCollapse, onBrandTap, onSecretTap, onDevOff, dev, busy }) {
+export default function Sidebar({ chats, activeKey, current, page, onOpen, onNew, onCollapse, onBrandTap, onSecretTap, onDevOff, dev, busy }) {
   const { convs, state, more, hasMore, toggle, pending, adminErr, rename } = chats
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState(null)          // { key, draft } while renaming a chat
@@ -138,13 +138,8 @@ export default function Sidebar({ chats, activeKey, current, onOpen, onNew, onCo
       </nav>
 
       <div className="flex shrink-0 flex-col gap-0.5 border-t border-line p-2">
-        <a href="#about" className="rounded-lg px-3 py-2 text-[13.5px] text-muted no-underline transition hover:bg-raise hover:text-text">About the project</a>
+        <a href="#about" className={`rounded-lg px-3 py-2 text-[13.5px] no-underline transition hover:bg-raise hover:text-text ${page === 'about' ? 'bg-raise text-text' : 'text-muted'}`}>About Us</a>
         {dev && <a href="#admin" className="rounded-lg px-3 py-2 text-[13.5px] text-amber no-underline transition hover:bg-raise">Admin page</a>}
-        <div onClick={onSecretTap} className="flex cursor-default items-center gap-2.5 rounded-lg px-3 py-2 select-none">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-raise-2 text-[11px] font-semibold text-soft">499</span>
-          <span className="flex min-w-0 flex-col leading-tight"><span className="truncate text-[13.5px] text-text">NSU CSE 499</span>
-            <span className="truncate text-[11.5px] text-faint">Mashrur and team</span></span>
-        </div>
       </div>
     </div>
   )
