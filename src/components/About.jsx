@@ -4,12 +4,12 @@ import CountUp from './CountUp.jsx'
 import Aurora from './Aurora.jsx'
 import HeroTitle from './HeroTitle.jsx'
 
-function MemberSlot({ member }) {
+function MemberSlot({ member, onSecretTap }) {
   const [imgErr, setImgErr] = useState(false)
   const hasPhoto = Boolean(member.photo) && !imgErr
 
   return (
-    <div className="group flex flex-col items-center gap-4 rounded-xl border border-line bg-raise/70 px-4 py-6 text-center transition duration-300 hover:border-lime-deep hover:bg-raise">
+    <div onClick={member.secret ? onSecretTap : undefined} className="group flex select-none flex-col items-center gap-4 rounded-xl border border-line bg-raise/70 px-4 py-6 text-center transition duration-300 hover:border-lime-deep hover:bg-raise">
       {/* Circular picture frame */}
       <div className="h-28 w-28 rounded-full bg-gradient-to-b from-lime/50 via-line-2 to-line p-[2px] shadow-[0_10px_30px_rgba(0,0,0,0.45)] transition duration-300 group-hover:from-lime/85 group-hover:via-lime-deep/80 lg:h-32 lg:w-32">
         <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-ink ring-1 ring-inset ring-white/5">
@@ -51,7 +51,7 @@ function MemberSlot({ member }) {
 }
 
 // About Us page (#about): hero, benchmark results, how it works, and Team Banglish.
-export default function About() {
+export default function About({ onSecretTap }) {
   return (
     <>
     <section className="relative overflow-hidden border-b border-line">
@@ -114,7 +114,7 @@ export default function About() {
           <div className="relative flex flex-col gap-7">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {TEAM_MEMBERS.map((member, index) => (
-                <MemberSlot key={index} member={member} />
+                <MemberSlot key={index} member={member} onSecretTap={onSecretTap} />
               ))}
             </div>
 

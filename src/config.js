@@ -1,5 +1,6 @@
 import tasliaPhoto from './assets/team/taslia-zaman.jpg'
 import isnatPhoto from './assets/team/isnat-hossain-rijon.jpg'
+import mashrurPhoto from './assets/team/mashrur-reza.webp'
 
 // Where the Kaggle notebook publishes its current public link (refreshed every 10 minutes while it runs).
 export const LINK_URL =
@@ -57,9 +58,9 @@ export const LOGS_REPO = import.meta.env.VITE_LOGS_REPO || 'mashrur991/banglish-
 export const LOGS_API = import.meta.env.VITE_LOGS_API || 'https://huggingface.co'
 
 // Team Banglish members shown in the About Us page.
-// To add Mashrur Reza's photo, drop an image in src/assets/team/, import it above, and assign it below.
+// secret: 5 quick taps on that card switch dev mode on / off (see App.jsx secretTap).
 export const TEAM_MEMBERS = [
   { name: 'Taslia Zaman', photo: tasliaPhoto },
-  { name: 'Mashrur Reza', photo: '' },
+  { name: 'Mashrur Reza', photo: mashrurPhoto, secret: true },
   { name: 'Isnat Hossain Rijon', photo: isnatPhoto },
 ]

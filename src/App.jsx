@@ -41,11 +41,19 @@ export default function App() {
   const page = useHashPage()
   const taps = useRef([])
   const [dev, setDev] = useState(() => load('dev', false))   // dev mode: hide / unhide chats from the sidebar
-  const secretTap = () => {                              // 5 taps on the team chip (sidebar bottom) within 4 s switches dev mode on / off
+  const secretTap = () => {                              // 5 taps on Mashrur's card (About Us) within 4 s switches dev mode on / off
     const now = Date.now()
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
     if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
   }
+  useEffect(() => {                                      // backup: opening the site with #dev turns dev mode on
+    const on = () => {
+      if (window.location.hash !== '#dev') return
+      setDev(true); save('dev', true)
+      history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+    on(); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on)
+  }, [])
   const { link, names, size, setSize, allMode, sizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
@@ -132,7 +140,7 @@ export default function App() {
       {page === 'history' || page === 'admin' ? (
         <div className="flex-1 overflow-y-auto"><PastChats key={page} admin={page === 'admin'} /></div>
       ) : page === 'about' ? (
-        <div className="flex-1 overflow-y-auto"><About /></div>
+        <div className="flex-1 overflow-y-auto"><About onSecretTap={secretTap} /></div>
       ) : (
         <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-ink">
           <NeuralLetters active={empty} />
