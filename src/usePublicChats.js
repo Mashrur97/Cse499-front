@@ -111,5 +111,8 @@ export function usePublicChats(dev) {
 // A logged conversation as chat turns for the two columns (everything already finished).
 export function toTurns(conv) {
   const side = s => ({ text: s?.text || '', tokens: s?.tokens || 0, done: true, hit_limit: !!s?.hit_limit, certainty: null, tok_per_s: null })
-  return conv.turns.map(t => ({ user: t.message || '', original: side(t.original), ours: side(t.ours) }))
+  return conv.turns.map(t => ({
+    user: t.message || '', original: side(t.original), ours: side(t.ours),
+    ...(t.by_size ? { bySize: Object.fromEntries(Object.entries(t.by_size).map(([k, v]) => [k, { original: side(v.original), ours: side(v.ours), ours_variant: v.ours_variant }])) } : {}),
+  }))
 }

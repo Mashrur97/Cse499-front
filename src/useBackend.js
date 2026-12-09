@@ -63,11 +63,12 @@ export function useBackend() {
   }, [])
 
   const effSize = link.sizes ? (link.sizes.includes(size) ? size : link.sizes[0]) : null
+  const allMode = !!(link.sizes && link.sizes.length > 1)   // every size answers each message; the toggle only changes the view
   useEffect(() => {                                 // the column labels follow the chosen size straight away
     const v = effSize && link.models?.[effSize]
     if (v) setNames(n => (n.ours === v ? n : { ours: v, original: originalNameFor(v) }))
   }, [effSize, link.models]) // eslint-disable-line react-hooks/exhaustive-deps
-  const setSize = useCallback(s => { if (current.current) return; setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }, [])
+  const setSize = useCallback(s => { if (current.current && !allMode) return; setSizeState(s); try { localStorage.setItem('size', s) } catch { /* storage off */ } }, [allMode])
 
   const setLast = upd => setTurns(ts => ts.length ? [...ts.slice(0, -1), { ...ts[ts.length - 1], ...upd }] : ts)
 
@@ -75,20 +76,27 @@ export function useBackend() {
     const msg = (text || '').trim().slice(0, MAX_CHARS)
     if (!msg || link.state !== 'online') return
     const prior = mode === 'chat' ? turns : []         // one-shot: no history
-    const history = { original: [], ours: [] }
-    for (const t of prior) {
-      if (!t.original.text && !t.ours.text) continue          // a failed turn adds nothing
-      history.original.push({ role: 'user', content: t.user }, { role: 'assistant', content: t.original.text })
-      history.ours.push({ role: 'user', content: t.user }, { role: 'assistant', content: t.ours.text })
+    const pairFor = (t, sz) => (sz && t.bySize?.[sz]) || t     // each model sees its OWN earlier replies
+    const hist = sz => {
+      const h = { original: [], ours: [] }
+      for (const t of prior) {
+        const p = pairFor(t, sz)
+        if (!p.original?.text && !p.ours?.text) continue          // a failed turn adds nothing
+        h.original.push({ role: 'user', content: t.user }, { role: 'assistant', content: p.original.text })
+        h.ours.push({ role: 'user', content: t.user }, { role: 'assistant', content: p.ours.text })
+      }
+      return h
     }
+    const history = allMode ? Object.fromEntries(link.sizes.map(sz => [sz, hist(sz)])) : hist(null)
+    const reqSize = allMode ? 'ALL' : effSize
     const turnIndex = prior.length
     setError(null); setQueuePos(null); setPhase('connecting')
     setTurns(ts => [...(mode === 'chat' ? ts : []), { user: msg, original: EMPTY, ours: EMPTY }])
     if (MOCK) {
       const stopped = await new Promise(resolve => {
-        const job = mockAsk(msg, effSize, d => {
+        const job = mockAsk(msg, reqSize, d => {
           if (current.current?.job !== job) return
-          setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours })
+          setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours, ...(d.sizes ? { bySize: d.sizes } : {}) })
           if (d.ours_variant) setNames({ ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
         }, () => resolve(false))
         current.current = { job, finish: () => resolve(true) }
@@ -102,9 +110,9 @@ export function useBackend() {
       const job = multi
         ? c.submit('/chat_stream', {
             user_text: msg, base_sys: !!baseSys, history_json: JSON.stringify(history),
-            conversation_id: convId.current, turn: turnIndex, ...(effSize ? { size: effSize } : {}),
+            conversation_id: convId.current, turn: turnIndex, ...(reqSize ? { size: reqSize } : {}),
           })
-        : c.submit('/stream', { user_text: msg, base_sys: !!baseSys, ...(effSize ? { size: effSize } : {}) })
+        : c.submit('/stream', { user_text: msg, base_sys: !!baseSys, ...(reqSize ? { size: reqSize } : {}) })
       const stopped = await new Promise((resolve, reject) => {
         current.current = { job, finish: () => resolve(true) }
         // Consume in the background and settle on "complete": never `break` out of this loop (the client hangs on return()).
@@ -114,8 +122,8 @@ export function useBackend() {
             if (ev.type === 'data') {
               const d = ev.data?.[0]
               if (d?.error) { reject(new Error(d.error)); continue }
-              if (d?.original) { setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours }) }
-              if (d?.ours_variant) setNames(n => n.ours === d.ours_variant ? n : { ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
+              if (d?.original) { setPhase('streaming'); setWarm(true); setLast({ original: d.original, ours: d.ours, ...(d.sizes ? { bySize: d.sizes } : {}) }) }
+              if (d?.ours_variant && !d.sizes) setNames(n => n.ours === d.ours_variant ? n : { ours: d.ours_variant, original: originalNameFor(d.ours_variant) })
             } else if (ev.type === 'status') {
               if (ev.stage === 'pending' && typeof ev.position === 'number' && ev.position > 0) { setPhase('queued'); setQueuePos(ev.position) }
               else if (ev.stage === 'generating') setPhase('streaming')
@@ -133,7 +141,7 @@ export function useBackend() {
       client.current = { url: null, promise: null }
       check()
     }
-  }, [link, getClient, check, turns, mode, effSize])
+  }, [link, getClient, check, turns, mode, effSize, allMode])
 
   const clearChat = useCallback(() => { if (current.current) return; setTurns([]); setError(null); setPhase('idle'); convId.current = newId() }, [])
   // Open a saved conversation (from the chat list) and keep chatting in it: later turns are logged under the same id.
@@ -165,7 +173,9 @@ export function useBackend() {
       else localStorage.removeItem(SAVE_KEY)
     } catch { /* private mode / storage off: reload just starts fresh */ }
   }, [turns, busy, mode, names])
-  return { link, names, size: effSize, setSize, sizes: link.sizes || [], models: link.models || {}, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
+  // with several sizes the labels simply follow the chosen size (the backend's names per size, from link.json)
+  const shownNames = effSize && link.models?.[effSize] ? { ours: link.models[effSize], original: originalNameFor(link.models[effSize]) } : names
+  return { link, names: shownNames, size: effSize, setSize, allMode, sizes: link.sizes || [], models: link.models || {}, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId: convId.current, mode, setMode }
 }
 
 function lastNames() {
@@ -179,7 +189,8 @@ function loadSaved() {
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')
     if (!d || !Array.isArray(d.turns) || !d.turns.length) return null
     const fin = s => ({ ...s, done: true })          // a reply cut by the reload counts as finished
-    return { ...d, turns: d.turns.map(t => ({ ...t, original: fin(t.original), ours: fin(t.ours) })) }
+    const finPair = p => ({ ...p, original: fin(p.original), ours: fin(p.ours) })
+    return { ...d, turns: d.turns.map(t => ({ ...finPair(t), ...(t.bySize ? { bySize: Object.fromEntries(Object.entries(t.bySize).map(([k, v]) => [k, finPair(v)])) } : {}) })) }
   } catch { return null }
 }
 

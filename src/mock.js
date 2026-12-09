@@ -10,6 +10,10 @@ const REPLIES = [
   },
 ]
 let n = 0
+const R4 = {                                      // what the 4B pair says (canned)
+  original: 'Mujhe nahi pata bhai, aap kya poochna chahte hain? Kuch aur batao.',
+  ours: 'Ami bhalo achi, tumi kemon acho? Kichu jante chaile bolo.',
+}
 
 export function mockAsk(msg, size, onData, onDone) {
   const r = REPLIES[n++ % REPLIES.length]
@@ -20,7 +24,10 @@ export function mockAsk(msg, size, onData, onDone) {
     for (const i of [0, 1]) len[i] = Math.min([r.original, r.ours][i].length, len[i] + speed[i])
     const side = (t, l) => ({ text: t.slice(0, l), tokens: Math.round(l / 4), done: l >= t.length, hit_limit: false,
                               certainty: null, tok_per_s: 7.4 })
-    onData({ original: side(r.original, len[0]), ours: side(r.ours, len[1]), all_done: false, ours_variant: size === '4B' ? 'CWH+-D 4B' : 'CWH+-I 9B' })
+    const nine = { original: side(r.original, len[0]), ours: side(r.ours, len[1]), ours_variant: 'CWH+-I 9B' }
+    const four = { original: side(R4.original, Math.min(R4.original.length, len[0])), ours: side(R4.ours, Math.min(R4.ours.length, len[1])), ours_variant: 'CWH+-D 4B' }
+    if (size === 'ALL') onData({ sizes: { '9B': nine, '4B': four }, original: nine.original, ours: nine.ours, all_done: false, ours_variant: 'CWH+-I 9B', size: 'ALL' })
+    else onData({ ...(size === '4B' ? four : nine), all_done: false })
     if (len[0] >= r.original.length && len[1] >= r.ours.length) onDone()
     else setTimeout(tick, 200)
   }

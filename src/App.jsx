@@ -45,7 +45,7 @@ export default function App() {
     taps.current = [...taps.current.filter(t => now - t < 4000), now]
     if (taps.current.length >= 5) { taps.current = []; setDev(d => { save('dev', !d); return !d }) }
   }
-  const { link, names, size, setSize, sizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
+  const { link, names, size, setSize, allMode, sizes, models, warm, turns, phase, queuePos, error, busy, ask, stop, clearChat, loadConversation, convId, mode, setMode } = useBackend()
   const chats = usePublicChats(dev)
   const [sideOpen, setSideOpen] = useState(() => load('sidebar', true))   // desktop
   const [drawer, setDrawer] = useState(false)                              // phones
@@ -77,7 +77,9 @@ export default function App() {
       onDevOff={() => { setDev(false); save('dev', false) }} dev={dev} busy={busy} />
   )
 
-  const last = turns[turns.length - 1]
+  // all-sizes mode: every turn holds each size's pair; show the chosen size's pair
+  const view = turns.map(t => (t.bySize?.[size] ? { ...t, original: t.bySize[size].original, ours: t.bySize[size].ours } : t))
+  const last = view[view.length - 1]
   const writingSide = s => streaming && last && !last[s].done
   const cols = [
     { side: 'original', title: 'Original', subtitle: names.original },
@@ -150,6 +152,19 @@ export default function App() {
             </div>
           ) : (
             <>
+              {allMode && sizes.length > 1 && (
+                <div className="flex shrink-0 items-center justify-center gap-3 border-b border-line py-2">
+                  <span className="hidden text-[12px] text-faint sm:inline">Same message, model size:</span>
+                  <div role="radiogroup" aria-label="Model size" className="flex rounded-full border border-line-2 bg-raise p-0.5">
+                    {[...sizes].sort((a, b) => parseFloat(a) - parseFloat(b)).map(sz => (
+                      <button key={sz} type="button" role="radio" aria-checked={size === sz} onClick={() => setSize(sz)}
+                        className={`cursor-pointer rounded-full border-0 px-4 py-1 text-[13px] font-semibold transition ${size === sz ? 'bg-lime text-ink' : 'bg-transparent text-muted hover:text-text'}`}>
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="flex shrink-0 border-b border-line md:hidden" role="tablist">
                 {cols.map(c => (
                   <button key={c.side} type="button" role="tab" aria-selected={tab === c.side} onClick={() => setTab(c.side)}
@@ -162,7 +177,7 @@ export default function App() {
               </div>
               <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2 md:divide-x md:divide-line">
                 {cols.map(c => (
-                  <ChatColumn key={c.side} {...c} turns={turns} streaming={streaming} stopped={stopped} hidden={tab !== c.side} />
+                  <ChatColumn key={c.side} {...c} turns={view} streaming={streaming} stopped={stopped} hidden={tab !== c.side} />
                 ))}
               </div>
             </>

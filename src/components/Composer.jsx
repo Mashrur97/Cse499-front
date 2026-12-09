@@ -51,7 +51,7 @@ export default function Composer({ onSend, onStop, busy, disabled, placeholder, 
               {sizes.length > 1 && (<>
                 <div className="px-3 pt-2 pb-1 text-[12px] font-medium text-faint">Model size</div>
                 {sizes.map(sz => (
-                  <button key={sz} type="button" disabled={busy} onClick={() => { setSize(sz); setMenu(false) }}
+                  <button key={sz} type="button" onClick={() => { setSize(sz); setMenu(false) }}
                     className="flex w-full cursor-pointer items-start gap-3 rounded-xl border-0 bg-transparent px-3 py-2 text-left transition hover:bg-raise disabled:cursor-not-allowed disabled:opacity-50">
                     <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 ${size === sz ? 'border-lime bg-lime' : 'border-line-2'}`} />
                     <span className="flex flex-col"><span className="text-[14px] text-text">{sz}{models[sz] ? <span className="ml-1.5 font-mono text-[12px] text-faint">{models[sz]}</span> : null}</span>
